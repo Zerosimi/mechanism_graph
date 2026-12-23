@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KPP mechanism graph</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <svg id="graph" role="img" aria-label="Mechanism graph">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" />
+        </marker>
+      </defs>
+      <g id="viewport"></g>
+    </svg>
+    <aside id="legend"></aside>
+    <p id="status">Loading…</p>
+    <pre id="error" hidden></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

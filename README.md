@@ -14,11 +14,16 @@ conda activate kpp-mechanism-graph
 npm install
 ```
 
+## Running
+
+`npm run dev` starts the app; open the URL it prints. Drag to pan, use the mouse wheel or a trackpad pinch to zoom, and press Fit to see the whole graph again. `npm run build` writes a static build to `dist/`.
+
 ## Development
 
 - `npm test` runs all tests.
 - `npm run typecheck` checks the TypeScript types.
 - `sh verification/01-parser/run.sh` reproduces the parser checks in `verification/01-parser/REPORT.md`.
+- `sh verification/02-graph-view/run.sh <chrome-executable>` reproduces the graph-view checks in `verification/02-graph-view/REPORT.md`, including a run of the built app in headless Chrome.
 
 ## Input files
 

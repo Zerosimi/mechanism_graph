@@ -35,3 +35,21 @@ export function splitHubs(graph: MechanismGraph, hubs: Set<string>): SplitGraph 
   const species = [...graph.species.filter((node) => !hubNodes.has(node.id)), ...copies];
   return { ...graph, species, edges, copyOf };
 }
+
+/**
+ * Hubs worth splitting: the names of the `count` species that take part in the most drawn
+ * reactions (a species on both sides of a reaction counts once). Equal counts go by name.
+ */
+export function suggestHubs(graph: MechanismGraph, count: number): string[] {
+  if (!Number.isInteger(count) || count < 0) throw new Error(`count must be a whole number of 0 or more, got ${count}`);
+  const reactions = new Map(graph.species.map((node) => [node.id, new Set<string>()]));
+  for (const edge of graph.edges) {
+    reactions.get(edge.source)?.add(edge.target); // species -> reaction
+    reactions.get(edge.target)?.add(edge.source); // reaction -> species
+  }
+  return graph.species
+    .map((node) => ({ name: node.name, reactions: reactions.get(node.id)?.size ?? 0 }))
+    .sort((a, b) => b.reactions - a.reactions || (a.name < b.name ? -1 : 1))
+    .slice(0, count)
+    .map((entry) => entry.name);
+}

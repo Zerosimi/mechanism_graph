@@ -1,4 +1,4 @@
-// Default view settings, agreed with the user. Step 3 turns them into editable controls.
+// Default view settings, agreed with the user. Step 4 turns kinds and hidden species into editable controls.
 import type { Mechanism } from './types';
 
 /** Reaction kinds drawn by default: photolysis, thermal and heterogeneous reactions. */
@@ -6,6 +6,9 @@ export const DEFAULT_ACTIVE_KINDS = ['J', 'R', 'H'];
 
 /** Hub species hidden by default, in addition to every #DEFFIX species. */
 export const DEFAULT_HIDDEN_HUBS = ['OH', 'HO2', 'NO', 'NO2', 'NO3', 'O3'];
+
+/** How many hubs `suggestHubs` pre-fills in the split field (moguntia: HCHO, CH3O2, CO, C2O3). */
+export const SUGGESTED_HUB_COUNT = 4;
 
 /** The default hidden list: every #DEFFIX species plus the hubs. */
 export function defaultHidden(mechanism: Mechanism): Set<string> {

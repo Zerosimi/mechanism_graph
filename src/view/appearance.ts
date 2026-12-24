@@ -1,9 +1,9 @@
-// Colours, sizes and text labels of the 3D prototype.
+// Colours, sizes and text labels of the graph view.
 import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { ViewNode } from './viewData';
 
 /**
- * Okabe & Ito colours: start and end as in the 2D view, a third for copies of split hubs, and two
+ * Okabe & Ito colours: blue for start and orange for end species, a third for copies of split hubs, two
  * for the edges. Loss edges run species → reaction (vermillion), production edges reaction →
  * species (bluish green); the two differ for colour-blind readers too.
  */

@@ -54,4 +54,4 @@ Results for moguntia (checked in `verification/01-parser/`):
 - Negative coefficients stop with an error.
 - The composition is not split into elements, so there is no mass-balance check.
 - Rate expressions are stored as text and never evaluated.
-- `species_dictionary.csv` is not read yet. It is planned for the details panel (step 4).
+- `species_dictionary.csv` is read separately by `parseSpeciesDictionary` (`src/core/speciesDictionary.ts`) for the hover texts; see `docs/graph-view.md`.

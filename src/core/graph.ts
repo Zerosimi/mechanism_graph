@@ -95,23 +95,6 @@ export function reactionLabel(node: ReactionNode): string {
   return `${node.hiddenReactants.join(' + ')} → ${node.hiddenProducts.join(' + ')}`.trim();
 }
 
-/**
- * The title of a reaction node in the force view: every reactant (with "hv" for photolysis),
- * then the hidden products, e.g. "CH3O2 + NO → HCHO + HO2" or "ISOP + OH →".
- * Coefficients other than 1 are shown ("2 CH3O2").
- */
-export function reactionTitle(node: ReactionNode): string {
-  const { reaction } = node;
-  const reactants = [...reaction.reactants.map(formatTerm), ...(reaction.photolysis ? ['hv'] : [])];
-  const products = reaction.products.filter((term) => node.hiddenProducts.includes(term.species)).map(formatTerm);
-  return `${reactants.join(' + ')} → ${products.join(' + ')}`.trim();
-}
-
-function formatTerm({ species, coefficient }: Term): string {
-  // toPrecision removes float noise from summed coefficients (0.1 + 0.2).
-  return coefficient === 1 ? species : `${Number(coefficient.toPrecision(6))} ${species}`;
-}
-
 function names(terms: Term[]): string[] {
   return terms.map((term) => term.species);
 }

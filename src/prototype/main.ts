@@ -1,7 +1,7 @@
 // 3D prototype (branch feat/3d_graph, not for merging): the moguntia default view as a live
 // force-directed graph, with hub splitting, a flow toggle and click-to-highlight neighbourhoods.
 import ForceGraph3D, { type ForceGraph3DInstance } from '3d-force-graph';
-import { BufferAttribute, type Line, type Object3D, type Sprite } from 'three';
+import type { Object3D, Sprite } from 'three';
 import eqnText from '../../mechanisms/moguntia.eqn?raw';
 import spcText from '../../mechanisms/moguntia.spc?raw';
 import dictionaryText from '../../mechanisms/species_dictionary.csv?raw';
@@ -12,7 +12,7 @@ import { flowDepth, neighbourhood, type Direction } from '../core/neighbourhood'
 import { parseSpeciesDictionary } from '../core/speciesDictionary';
 import { splitHubs, type SplitGraph } from '../core/split';
 import { COLOURS, FADED, labelSprite, nodeColour, nodeSize, setFixedSize, setLabelText, withAlpha } from './appearance';
-import { subscriptDigits, toViewData, type ViewLink, type ViewNode } from './viewData';
+import { toViewData, type ViewLink, type ViewNode } from './viewData';
 import './prototype.css';
 
 type Graph = ForceGraph3DInstance<ViewNode, ViewLink>;
@@ -29,8 +29,6 @@ const FLOW_STRENGTH = 0.3;
 const GRAVITY = 0.05;
 /** Distance in graph units between the camera and a clicked node. */
 const FLY_DISTANCE = 400;
-/** Empty space in graph units between a species sphere and the ends of its edges. */
-const SPECIES_PADDING = 4;
 /** Arrowhead length in graph units. */
 const ARROW_LENGTH = 3;
 /** Opacity of edges when nothing is selected. */
@@ -66,15 +64,14 @@ function main(): void {
     .nodeColor((node) => nodeColour(node, isLit(node.id)))
     .nodeLabel((node) => node.tooltip)
     .nodeThreeObjectExtend(true)
-    .nodeThreeObject((node) => makeLabel(node))
+    .nodeThreeObject((node) => makeLabel(node) as Object3D)
     .nodeVisibility((node) => isVisible(node.id))
     .linkVisibility((link) => isVisible(endId(link.source)) && isVisible(endId(link.target)))
     .linkOpacity(1)
     .linkColor((link) => withAlpha(COLOURS[link.kind], edgeAlpha(link)))
     // three-forcegraph draws arrowheads at 3 times the alpha of their colour; divide it back out.
     .linkDirectionalArrowColor((link) => withAlpha(COLOURS[link.kind], edgeAlpha(link) / 3))
-    .linkPositionUpdate((line, ends, link) => placeLink(line, ends, link))
-    .linkDirectionalArrowLength(ARROW_LENGTH).linkDirectionalArrowRelPos(arrowPosition)
+    .linkDirectionalArrowLength(ARROW_LENGTH).linkDirectionalArrowRelPos(0.5) // arrowhead halfway along the edge
     .linkDirectionalParticles((link) => (checkbox('particles').checked && isLinkLit(link) ? 2 : 0))
     .linkDirectionalParticleSpeed(0.006).linkDirectionalParticleWidth(1.5)
     .linkDirectionalParticleColor((link) => COLOURS[link.kind])
@@ -101,7 +98,6 @@ function wireControls(graph: Graph): void {
   element('flow', HTMLInputElement).addEventListener('change', () => { graph.graphData(graph.graphData()); setStatus('settling'); });
   for (const id of ['split', 'hubs']) element(id, HTMLInputElement).addEventListener('change', () => rebuild(graph));
   element('interest', HTMLInputElement).addEventListener('change', () => setInterest(graph));
-  element('label-by', HTMLSelectElement).addEventListener('change', () => restyle(graph));
   for (const id of ['particles', 'labels', 'hide-rest']) element(id, HTMLInputElement).addEventListener('change', () => restyle(graph));
   for (const id of ['direction', 'depth']) element(id, HTMLSelectElement).addEventListener('change', () => updateHighlight(graph));
   element('search', HTMLInputElement).addEventListener('change', (event) => search(graph, (event.target as HTMLInputElement).value));
@@ -190,7 +186,8 @@ function refreshPositions(graph: Graph): void {
   }, DIGEST_WAIT_MS);
 }
 
-function makeLabel(node: ViewNode): Sprite {
+function makeLabel(node: ViewNode): Sprite | undefined {
+  if (node.label === '') return undefined;
   const sprite = labelSprite(node, radius(node));
   styleLabel(sprite, node);
   labels.set(node.id, sprite);
@@ -207,7 +204,7 @@ const isEmphasised = (node: ViewNode) => (node.kind === 'species' && node.role !
  */
 function styleLabel(sprite: Sprite, node: ViewNode): void {
   const emphasised = isEmphasised(node);
-  setLabelText(sprite, labelText(node), emphasised);
+  setLabelText(sprite, node.label, emphasised);
   const lit = isLit(node.id);
   sprite.material.opacity = lit ? 1 : FADED_LABEL;
   if (state.highlight) {
@@ -217,15 +214,6 @@ function styleLabel(sprite: Sprite, node: ViewNode): void {
   }
   sprite.visible = emphasised || (node.kind === 'species' && checkbox('labels').checked);
   setFixedSize(sprite, emphasised);
-}
-
-/** Reaction title, or the species by mechanism name, formula or common name (name if the dictionary has none). */
-function labelText(node: ViewNode): string {
-  if (node.kind === 'reaction') return node.label;
-  const by = element('label-by', HTMLSelectElement).value;
-  if (by === 'formula' && node.info?.formula) return subscriptDigits(node.info.formula);
-  if (by === 'common' && node.info?.commonName) return node.info.commonName;
-  return node.name;
 }
 
 const isLit = (id: string) => !state.highlight || state.highlight.has(id);
@@ -239,38 +227,6 @@ function edgeAlpha(link: ViewLink): number {
 }
 
 const radius = (node: ViewNode) => Math.cbrt(nodeSize(node)) * NODE_REL_SIZE;
-/** Distance from a node's centre at which its edges end: past the padding for species, the centre for reactions. */
-const edgeGap = (node: ViewNode) => (node.kind === 'reaction' ? 0 : radius(node) + SPECIES_PADDING);
-type Point = { x: number; y: number; z?: number };
-
-/** Draws an edge as a straight line that stops SPECIES_PADDING short of species spheres. */
-function placeLink(object: Object3D, { start, end }: { start: Point; end: Point }, link: ViewLink): boolean {
-  const [source, target] = [link.source as ViewNode, link.target as ViewNode];
-  const length = Math.hypot(end.x - start.x, end.y - start.y, (end.z ?? 0) - (start.z ?? 0)) || 1;
-  const shrink = Math.min(1, length / (edgeGap(source) + edgeGap(target))); // nodes closer than both gaps
-  const [from, to] = [(edgeGap(source) * shrink) / length, 1 - (edgeGap(target) * shrink) / length];
-  const line = object as Line; // linkWidth 0 draws every edge as a three.js Line
-  let position = line.geometry.getAttribute('position') as BufferAttribute | undefined;
-  if (position?.count !== 2) line.geometry.setAttribute('position', position = new BufferAttribute(new Float32Array(6), 3));
-  for (const [index, t] of [from, to].entries()) {
-    position.setXYZ(index, start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, (start.z ?? 0) + ((end.z ?? 0) - (start.z ?? 0)) * t);
-  }
-  position.needsUpdate = true;
-  line.geometry.computeBoundingSphere();
-  return true;
-}
-
-/**
- * Arrowhead position as three-forcegraph defines it: 0 just after the source sphere, 1 touching
- * the target sphere. Arrows into species stop SPECIES_PADDING earlier, where the line ends.
- */
-function arrowPosition(link: ViewLink): number {
-  const [source, target] = [link.source, link.target];
-  if (typeof source === 'string' || typeof target === 'string' || target.kind === 'reaction') return 1;
-  const length = Math.hypot((target.x ?? 0) - (source.x ?? 0), (target.y ?? 0) - (source.y ?? 0), (target.z ?? 0) - (source.z ?? 0));
-  const free = length - radius(source) - radius(target) - ARROW_LENGTH;
-  return free > SPECIES_PADDING ? 1 - SPECIES_PADDING / free : 0;
-}
 
 /** Pulls each node with a flow depth towards its row: start species at the top. */
 function flowForce() {

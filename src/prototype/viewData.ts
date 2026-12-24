@@ -1,5 +1,5 @@
 // Converts the drawn graph into the node and link objects of 3d-force-graph.
-import { reactionTitle, type MechanismGraph, type SpeciesRole } from '../core/graph';
+import { reactionLabel, type MechanismGraph, type SpeciesRole } from '../core/graph';
 import type { SpeciesInfo } from '../core/speciesDictionary';
 
 export interface ViewNode {
@@ -9,10 +9,8 @@ export interface ViewNode {
   /** Species name, or reaction tag. */
   name: string;
   role: SpeciesRole | 'reaction';
-  /** Reaction title ("ISOP + OH →"); species labels depend on the "label by" setting. */
+  /** Text on the node: the species name, or the hidden species of a reaction ("OH →"). */
   label: string;
-  /** Formula, common name and category from the species dictionary, if it has the species. */
-  info?: SpeciesInfo;
   /** Hover text (HTML). */
   tooltip: string;
   /** Reaction steps below the nearest start species; undefined: no flow pull. */
@@ -47,13 +45,13 @@ export function toViewData(
     const copy = copyOf.has(node.id);
     const info = dictionary.get(node.name);
     return {
-      id: node.id, kind: copy ? 'copy' : 'species', name: node.name, role: node.role, label: node.name, info,
+      id: node.id, kind: copy ? 'copy' : 'species', name: node.name, role: node.role, label: node.name,
       tooltip: speciesTooltip(node.name, info, `${node.role} species${copy ? ', one copy of a split hub' : ''}`),
       flowDepth: copy ? undefined : depth.get(node.id),
     };
   });
   const reactions: ViewNode[] = graph.reactions.map((node) => ({
-    id: node.id, kind: 'reaction', name: node.reaction.tag, role: 'reaction', label: reactionTitle(node),
+    id: node.id, kind: 'reaction', name: node.reaction.tag, role: 'reaction', label: reactionLabel(node),
     tooltip: `<b>${escape(node.reaction.tag)}</b><br>${escape(node.reaction.equation)}`,
     flowDepth: depth.get(node.id),
   }));
@@ -76,7 +74,7 @@ function speciesTooltip(name: string, info: SpeciesInfo | undefined, role: strin
 }
 
 /** "C5H8" → "C₅H₈". */
-export function subscriptDigits(formula: string): string {
+function subscriptDigits(formula: string): string {
   return formula.replace(/[0-9]/g, (digit) => String.fromCharCode(0x2080 + Number(digit)));
 }
 

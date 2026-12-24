@@ -8,17 +8,26 @@ body {
   font: 13px system-ui, sans-serif;
 }
 
-#panel {
+/* Controls on the top left, colour key on the top right. */
+#panel,
+#key {
   position: fixed;
   top: 12px;
-  left: 12px;
-  width: 290px;
-  max-height: calc(100vh - 48px);
-  overflow-y: auto;
   padding: 10px 12px;
   background: rgb(255 255 255 / 0.93);
   border: 1px solid #cccccc;
   border-radius: 6px;
+}
+
+#panel {
+  left: 12px;
+  width: 290px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+}
+
+#key {
+  right: 12px;
 }
 
 #panel h1 {
@@ -56,13 +65,13 @@ body {
   color: #8b0000;
 }
 
-.key {
-  margin: 10px 0 6px;
+#key ul {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.key li {
+#key li {
   margin: 3px 0;
 }
 

@@ -97,7 +97,7 @@ The engine stops 15 s after each start (three-forcegraph's `cooldownTime`). It d
 | Loss edge (species → reaction) | vermillion `#d55e00` |
 | Production edge (reaction → species) | bluish green `#009e73` |
 
-The colours come from the Okabe & Ito palette, which stays distinguishable with colour-vision deficiencies. Each edge has an arrowhead halfway along it. With a selection, nodes and edges outside it fade to opacity 0.08.
+The key in the top-right corner lists these colours; the panel on the top left holds the summary and the controls. The colours come from the Okabe & Ito palette, which stays distinguishable with colour-vision deficiencies. Each edge has an arrowhead halfway along it. With a selection, nodes and edges outside it fade to opacity 0.08.
 
 - **Labels:** without a selection, species are labelled with their mechanism name, and the "label every species" switch turns this off. Reactions and hub copies are labelled only when a selection lights them. Lit labels have a fixed size on screen. Start, end and interest species always keep a large bold label, faded outside a selection.
 - **Species of interest:** names typed into the field get the large label, like start and end species. A name that is not a species of the graph shows an error under the field.
@@ -125,5 +125,5 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - **The layout depends on the frame rate.** It is deterministic in the number of ticks, but the engine runs for 15 s of wall-clock time. On a slow machine fewer ticks run, and the layout may not have cooled fully when it stops.
 - After each restyle the engine ticks for another 15 s (workaround 2). This costs CPU but does not move nodes.
 - The build is one 1.8 MB script (three.js and the libraries). Vite warns about the chunk size.
-- Colours and the key in the panel are provisional; you plan to rework them.
+- The colours are provisional; you plan to rework them.
 - Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/`, plus your manual checks. Not tested in Safari or Firefox.

@@ -45,8 +45,9 @@
         <label><input id="hide-rest" type="checkbox" /> hide the rest</label>
       </div>
       <p id="selection" class="muted">Nothing selected.</p>
-
-      <ul class="key">
+    </aside>
+    <aside id="key" aria-label="Colour key">
+      <ul>
         <li><span class="swatch start"></span>start species</li>
         <li><span class="swatch end"></span>end species</li>
         <li><span class="swatch other"></span>other species</li>
@@ -55,11 +56,6 @@
         <li><span class="edge loss"></span>loss: species → reaction</li>
         <li><span class="edge production"></span>production: reaction → species</li>
       </ul>
-      <p class="muted">
-        Click a node to highlight its neighbourhood, the background or Esc to clear. Drag to rotate, right-drag
-        or shift-drag to pan, scroll or pinch to zoom. Hover for names and equations; drag a node to pull it.
-        Species of interest keep a large label, like start and end species.
-      </p>
     </aside>
     <p id="status">Loading…</p>
     <pre id="error" hidden></pre>

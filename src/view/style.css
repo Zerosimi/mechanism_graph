@@ -1,115 +1,63 @@
-/* Start and end colours: Okabe & Ito (2008) palette, distinguishable with colour-vision
-   deficiencies and, by lightness, in greyscale. Fonts are set in render.ts. */
-:root {
-  --start: #0072b2;
-  --start-border: #003f63;
-  --end: #e69f00;
-  --end-border: #8a5f00;
-  --species-fill: #ffffff;
-  --species-border: #8c8c8c;
-  --reaction-fill: #e4e4e4;
-  --reaction-dot: #8c8c8c;
-  --reaction-text: #505050;
-  --edge: #a0a0a0;
-  --text: #1a1a1a;
-  --background: #fafafa;
-}
-
 html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--background);
-  color: var(--text);
+  overflow: hidden;
+  background: #f7f7f7;
+  color: #1a1a1a;
   font: 13px system-ui, sans-serif;
 }
 
-#graph {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-  cursor: grab;
-}
-
-text {
-  pointer-events: none;
-  user-select: none;
-}
-
-.edge {
-  fill: none;
-  stroke: var(--edge);
-  stroke-width: 1;
-}
-
-#arrow path {
-  fill: var(--edge);
-}
-
-.species rect {
-  fill: var(--species-fill);
-  stroke: var(--species-border);
-  stroke-width: 1;
-}
-
-.species text {
-  fill: var(--text);
-}
-
-.species.start rect {
-  fill: var(--start);
-  stroke: var(--start-border);
-  stroke-width: 3;
-}
-
-.species.start text {
-  fill: #ffffff;
-}
-
-.species.end rect {
-  fill: var(--end);
-  stroke: var(--end-border);
-  stroke-width: 3;
-}
-
-.species.end text {
-  fill: #000000;
-}
-
-.reaction rect {
-  fill: var(--reaction-fill);
-}
-
-.reaction circle {
-  fill: var(--reaction-dot);
-}
-
-.reaction text {
-  fill: var(--reaction-text);
-}
-
-#legend {
+#panel {
   position: fixed;
   top: 12px;
   left: 12px;
-  max-width: 300px;
+  width: 290px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   padding: 10px 12px;
-  background: rgb(255 255 255 / 0.92);
+  background: rgb(255 255 255 / 0.93);
   border: 1px solid #cccccc;
   border-radius: 6px;
 }
 
-#legend h1 {
-  margin: 0 0 8px;
+#panel h1 {
+  margin: 0 0 4px;
   font-size: 15px;
 }
 
-#legend p {
-  margin: 6px 0;
+#panel h2 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+
+#panel p {
+  margin: 4px 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.wide {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.muted {
+  color: #555555;
+}
+
+.error-text {
+  color: #8b0000;
 }
 
 .key {
-  margin: 0;
+  margin: 10px 0 6px;
   padding: 0;
   list-style: none;
 }
@@ -118,43 +66,39 @@ text {
   margin: 3px 0;
 }
 
+/* Colours match COLOURS in appearance.ts. */
 .swatch {
   display: inline-block;
-  box-sizing: border-box;
-  width: 18px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   margin-right: 6px;
   vertical-align: middle;
-  border-radius: 3px;
+  border-radius: 50%;
 }
 
-.swatch.start {
-  background: var(--start);
-  border: 3px solid var(--start-border);
+.swatch.start { background: #0072b2; }
+.swatch.end { background: #e69f00; }
+.swatch.other { background: #8c8c8c; }
+.swatch.copy { background: #cc79a7; width: 8px; height: 8px; margin: 0 7px 0 1px; }
+.swatch.reaction { background: #555555; width: 6px; height: 6px; margin: 0 8px 0 2px; }
+
+.edge {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin: 0 4px 0 -1px;
+  vertical-align: middle;
 }
 
-.swatch.end {
-  background: var(--end);
-  border: 3px solid var(--end-border);
-}
-
-.swatch.other {
-  background: var(--species-fill);
-  border: 1px solid var(--species-border);
-}
-
-.swatch.reaction {
-  height: 8px;
-  background: var(--reaction-fill);
-  border: 1px solid var(--reaction-dot);
-  border-radius: 4px;
-}
+.edge.loss { background: #d55e00; }
+.edge.production { background: #009e73; }
 
 #status {
   position: fixed;
   bottom: 12px;
-  left: 12px;
+  right: 12px;
   margin: 0;
+  color: #555555;
 }
 
 #error {

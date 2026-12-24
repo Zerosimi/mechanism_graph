@@ -56,17 +56,20 @@
       </div>
       <p id="selection" class="muted">Nothing selected.</p>
     </aside>
-    <aside id="key" aria-label="Colour key">
-      <ul>
-        <li><span class="swatch start"></span>start species</li>
-        <li><span class="swatch end"></span>end species</li>
-        <li><span class="swatch other"></span>other species</li>
-        <li><span class="swatch copy"></span>copy of a split hub (one per reaction)</li>
-        <li><span class="swatch reaction"></span>reaction</li>
-        <li><span class="edge loss"></span>loss: species → reaction</li>
-        <li><span class="edge production"></span>production: reaction → species</li>
-      </ul>
-    </aside>
+    <div id="info">
+      <aside id="key" aria-label="Colour key">
+        <ul>
+          <li><span class="swatch start"></span>start species</li>
+          <li><span class="swatch end"></span>end species</li>
+          <li><span class="swatch other"></span>other species</li>
+          <li><span class="swatch copy"></span>copy of a split hub (one per reaction)</li>
+          <li><span class="swatch reaction"></span>reaction</li>
+          <li><span class="edge loss"></span>loss: species → reaction</li>
+          <li><span class="edge production"></span>production: reaction → species</li>
+        </ul>
+      </aside>
+      <aside id="details" aria-label="Details of the selection" hidden></aside>
+    </div>
     <p id="status">Loading…</p>
     <pre id="error" hidden></pre>
     <script type="module" src="/src/main.ts"></script>

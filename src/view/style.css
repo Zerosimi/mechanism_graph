@@ -8,11 +8,10 @@ body {
   font: 13px system-ui, sans-serif;
 }
 
-/* Controls on the top left, colour key on the top right. */
+/* Controls on the top left; colour key and details of the selection on the top right. */
 #panel,
-#key {
-  position: fixed;
-  top: 12px;
+#key,
+#details {
   padding: 10px 12px;
   background: rgb(255 255 255 / 0.93);
   border: 1px solid #cccccc;
@@ -20,14 +19,71 @@ body {
 }
 
 #panel {
+  position: fixed;
+  top: 12px;
   left: 12px;
   width: 290px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
 }
 
-#key {
+#info {
+  position: fixed;
+  top: 12px;
   right: 12px;
+  width: 330px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#details {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+#details h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+#details h3 {
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+
+#details p {
+  margin: 4px 0;
+}
+
+#details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#details li {
+  margin: 3px 0;
+}
+
+/* A link in the details that selects a species or reaction. */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #0072b2;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.hidden-species {
+  color: #888888;
 }
 
 #panel h1 {

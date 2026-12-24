@@ -4,21 +4,19 @@ import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';
 import dictionaryText from '../mechanisms/species_dictionary.csv?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
-import { buildGraph, type MechanismGraph } from './core/graph';
+import { buildGraph, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
 import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictionary';
 import { splitHubs, suggestHubs, type SplitGraph } from './core/split';
 import type { Mechanism } from './core/types';
+import { renderDetails, type Selection } from './view/details';
 import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
 import { toViewData, type ViewNode } from './view/viewData';
 import './view/style.css';
 
 const MECHANISM_NAME = 'moguntia';
-
-/** A species (all its copies) or one reaction, kept by name so that it survives a rebuild. */
-type Selection = null | { kind: 'species' | 'reaction'; key: string };
 
 interface AppState extends ViewState {
   /** The graph on screen: the base graph with the chosen hubs split. */
@@ -29,6 +27,8 @@ interface AppState extends ViewState {
 /** Everything the panel handlers need. */
 interface App {
   mechanism: Mechanism;
+  /** The reaction kinds and hidden list of the base graph. */
+  settings: GraphSettings;
   /** The graph of the chosen reaction kinds and hidden list, before any hub is split. */
   base: MechanismGraph;
   /** Reaction steps below the nearest start species, by node id (see flowDepth). */
@@ -57,7 +57,8 @@ function main(): void {
     onStatus: (status) => { element('status', HTMLElement).textContent = `Layout: ${status}`; },
     onError: showError,
   });
-  const app: App = { mechanism, base: empty, depth: new Map(), suggested: '', dictionary, state, view };
+  const settings: GraphSettings = { activeKinds: new Set(), hidden: new Set() };
+  const app: App = { mechanism, settings, base: empty, depth: new Map(), suggested: '', dictionary, state, view };
   wireControls(app);
   applySettings(app);
 }
@@ -92,8 +93,10 @@ function wireControls(app: App): void {
  */
 function applySettings(app: App): void {
   const activeKinds = new Set([...element('kinds', HTMLElement).querySelectorAll<HTMLInputElement>('input:checked')].map((box) => box.value));
+  const settings: GraphSettings = { activeKinds, hidden: new Set(names(textarea('hidden'))) };
   try {
-    app.base = buildGraph(app.mechanism, { activeKinds, hidden: new Set(names(textarea('hidden'))) });
+    app.base = buildGraph(app.mechanism, settings);
+    app.settings = settings;
     element('hidden-error', HTMLElement).textContent = '';
   } catch (error) {
     element('hidden-error', HTMLElement).textContent = message(error);
@@ -160,7 +163,10 @@ function search(app: App, text: string): void {
   else element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
 }
 
-/** Lights the neighbourhood of the selection, as far as the direction and depth controls say. */
+/**
+ * Lights the neighbourhood of the selection, as far as the direction and depth controls say,
+ * and shows its details.
+ */
 function updateHighlight(app: App): void {
   const { selected, drawn } = app.state;
   const starts = !selected ? [] : selected.kind === 'reaction'
@@ -174,7 +180,17 @@ function updateHighlight(app: App): void {
   element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.'
     : `${selected?.key}: ${[...lit].filter((id) => id.startsWith('s:')).length} species nodes and `
       + `${[...lit].filter((id) => id.startsWith('r:')).length} reactions lit (${direction}, ${steps === Infinity ? 'all' : steps} steps).`;
+  renderDetails(element('details', HTMLElement), app.state.selected, {
+    mechanism: app.mechanism, base: app.base, activeKinds: app.settings.activeKinds, dictionary: app.dictionary,
+    onSelect: (selection) => select(app, selection, nodeOf(app, selection)),
+  });
   app.view.restyle();
+}
+
+/** The node to fly to for a selection: the reaction, or the species (its first copy if split). */
+function nodeOf(app: App, selected: Selection): ViewNode | undefined {
+  if (!selected) return undefined;
+  return app.view.nodes().find((node) => (selected.kind === 'reaction' ? node.id === selected.key : node.kind !== 'reaction' && node.name === selected.key));
 }
 
 /** The names in a text field, separated by commas or spaces. */

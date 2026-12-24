@@ -1,8 +1,8 @@
-# Stages 3 and 4: the force view and its controls
+# Stages 3 to 5: the force view, its controls and the details panel
 
 Turns the mechanism model from stage 1 into a bipartite graph and draws it as a live force layout in 3D, with a switch to 2D. You explore it by clicking: a species or reaction lights up its neighbourhood and the rest fades. It replaces the layered ELK/SVG view of stage 2, which was hard to read (see "Why this view").
 
-The panel chooses which reaction kinds are drawn and which species are hidden (stage 4); the page starts with moguntia's default view.
+The panel chooses which reaction kinds are drawn and which species are hidden (stage 4); the page starts with moguntia's default view. A box on the right describes the selected species or reaction (stage 5).
 
 ## Entry points
 
@@ -10,6 +10,7 @@ The panel chooses which reaction kinds are drawn and which species are hidden (s
   - `buildGraph(mechanism, settings)` and `reactionLabel(node)` in `graph.ts` decide what is drawn.
   - `reactionKinds` in `mechanism.ts` lists the kinds for the panel.
   - `neighbourhood` and `flowDepth` are in `neighbourhood.ts`.
+  - `speciesReactions` in `details.ts` lists the reactions that lose and produce a species.
   - `splitHubs` and `suggestHubs` are in `split.ts`.
   - `parseSpeciesDictionary` in `speciesDictionary.ts` reads the hover texts.
 - `src/view/`:
@@ -18,7 +19,8 @@ The panel chooses which reaction kinds are drawn and which species are hidden (s
   - `graphView.ts` (`GraphView`) owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
   - `appearance.ts` holds the colours, node sizes and label sprites.
   - `legend.ts` writes the panel header (`renderSummary`) and the kind checkboxes (`renderKinds`).
-- `src/main.ts` reads the files, owns the state (drawn graph, selection, highlight, species of interest) and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden list, `rebuild` after a change of split settings.
+  - `details.ts` (`renderDetails`) writes the details panel.
+- `src/main.ts` reads the files, owns the state (drawn graph, selection, highlight, species of interest) and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden list, `rebuild` after a change of split settings, and `updateHighlight` lights the selection and renders its details.
 
 ## What is drawn
 
@@ -117,6 +119,21 @@ The key in the top-right corner lists these colours; the panel on the top left h
 - **Hide the rest** shows only the lit nodes.
 - **Particles** run along the lit edges in the reaction direction.
 
+## Details panel
+
+The box below the colour key describes the selection. It follows every way of selecting (a click on a node, the search, a link in the box) and disappears with the selection: Esc, a click on the background, or the node being hidden.
+
+- **Species:**
+  - its name; then formula, common name and category from `species_dictionary.csv` (or "no entry in the species dictionary"); then its role
+  - "Lost in" and "Produced in": the reactions of the ticked kinds with the species on that side, in file order (`speciesReactions`). Each shows its tag as a link and its equation as written in the `.eqn`. A species on both sides of a reaction is in both lists, as it has both edges.
+  - a last line that counts its reactions of unticked kinds, by kind, e.g. "Not drawn (unticked kinds): E 1, TI 1, TO 1" for ISOP
+  - With hubs split, the details are the same, because selection goes by name. A link to a split hub flies to its first copy.
+- **Reaction:**
+  - its tag
+  - the equation built from the parsed terms: `hv` first for photolysis, coefficient 1 left out, a repeated species summed (`2 HO2`). Drawn species are links; hidden ones are grey, with "hidden" on hover.
+  - its kind, its line in the `.eqn` and its rate expression, as text
+- Long lists (HCHO: 4 losses, 65 productions) scroll inside the box.
+
 ## Library workarounds
 
 All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-force-graph 1.81:
@@ -139,4 +156,6 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - After each restyle the engine ticks for another 15 s (workaround 2). This costs CPU but does not move nodes.
 - The build is one 1.8 MB script (three.js and the libraries). Vite warns about the chunk size.
 - The colours are provisional; you plan to rework them.
-- Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/` and `verification/04-controls/`, plus your manual checks. Not tested in Safari or Firefox.
+- The details panel has no history: to go back, select the previous node again. Hidden species are plain text in it and cannot be opened.
+- The selection line names a reaction by its node id, e.g. `r:R141: 10 species nodes …`.
+- Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/`, `verification/04-controls/` and `verification/05-details/`, plus your manual checks. Not tested in Safari or Firefox.

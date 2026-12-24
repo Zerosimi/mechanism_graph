@@ -26,7 +26,7 @@ export function renderKinds(element: HTMLElement, kinds: KindSummary[], active: 
 }
 
 /** An element with a class and text. Text is set as textContent, never parsed as HTML. */
-function html<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+export function html<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   element.className = className;
   element.textContent = text;

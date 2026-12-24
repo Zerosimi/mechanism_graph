@@ -80,7 +80,7 @@ function speciesTooltip(name: string, info: SpeciesInfo | undefined, role: strin
 }
 
 /** "C5H8" → "C₅H₈". */
-function subscriptDigits(formula: string): string {
+export function subscriptDigits(formula: string): string {
   return formula.replace(/[0-9]/g, (digit) => String.fromCharCode(0x2080 + Number(digit)));
 }
 

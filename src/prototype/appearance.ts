@@ -2,16 +2,19 @@
 import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { ViewNode } from './viewData';
 
-/** Start and end use the Okabe & Ito colours of the 2D view; copies of split hubs get a third one. */
+/**
+ * Okabe & Ito colours: start and end as in the 2D view, a third for copies of split hubs, and two
+ * for the edges. Loss edges run species → reaction (vermillion), production edges reaction →
+ * species (bluish green); the two differ for colour-blind readers too.
+ */
 export const COLOURS = {
   start: '#0072b2',
   end: '#e69f00',
   other: '#8c8c8c',
   copy: '#cc79a7',
   reaction: '#555555',
-  link: '#8c8c8c',
-  highlightedLink: '#333333',
-  particle: '#d55e00',
+  loss: '#d55e00',
+  production: '#009e73',
   background: '#f7f7f7',
 };
 
@@ -56,33 +59,46 @@ export function setFixedSize(sprite: Sprite, fixed: boolean): void {
   if (sprite.material.sizeAttenuation === !fixed) return;
   sprite.material.sizeAttenuation = !fixed;
   sprite.material.needsUpdate = true; // three.js compiles size attenuation into the shader
-  setHeight(sprite, fixed ? SCREEN_HEIGHT : (sprite.userData.worldHeight as number));
+  fitHeight(sprite);
 }
 
-function setHeight(sprite: Sprite, height: number): void {
+function fitHeight(sprite: Sprite): void {
+  const { worldHeight: world, screenHeight: screen } = sprite.userData as { worldHeight: number; screenHeight: number };
+  const height = sprite.material.sizeAttenuation ? world : screen;
   sprite.scale.set(height * (sprite.userData.aspect as number), height, 1);
 }
 
-/** A camera-facing text label whose bottom edge sits just above a node of the given sphere radius. */
+/** An empty camera-facing label whose bottom edge sits just above a node of the given sphere radius. */
 export function labelSprite(node: ViewNode, radius: number): Sprite {
-  const bold = node.kind !== 'reaction' && node.role !== 'other';
+  const sprite = new Sprite(new SpriteMaterial({ transparent: true, depthWrite: false }));
+  const reaction = node.kind === 'reaction';
+  sprite.userData = {
+    aspect: 1, worldHeight: worldHeight(node), screenHeight: SCREEN_HEIGHT * (reaction ? 0.7 : 1), colour: reaction ? '#444444' : '#1a1a1a',
+  };
+  sprite.center.set(0.5, 0); // anchor the bottom edge, so the label grows upwards from the node
+  sprite.position.y = radius * 1.1;
+  return sprite;
+}
+
+/** Draws the text into a label; does nothing if text and weight are unchanged. */
+export function setLabelText(sprite: Sprite, text: string, bold: boolean): void {
+  if (sprite.userData.text === text && sprite.userData.bold === bold) return;
   const font = `${bold ? 'bold ' : ''}48px system-ui, sans-serif`;
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   if (!context) throw new Error('no canvas 2D context for labels');
   context.font = font;
-  canvas.width = Math.ceil(context.measureText(node.label).width) + 8;
+  canvas.width = Math.ceil(context.measureText(text).width) + 8;
   canvas.height = 64;
   context.font = font; // resizing the canvas resets the context
-  context.fillStyle = node.kind === 'reaction' ? '#444444' : '#1a1a1a';
+  context.fillStyle = sprite.userData.colour as string;
   context.textBaseline = 'middle';
-  context.fillText(node.label, 4, 32);
+  context.fillText(text, 4, 32);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const sprite = new Sprite(new SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-  sprite.userData = { aspect: canvas.width / canvas.height, worldHeight: worldHeight(node) };
-  setHeight(sprite, worldHeight(node)); // a new SpriteMaterial shrinks with distance
-  sprite.center.set(0.5, 0); // anchor the bottom edge, so the label grows upwards from the node
-  sprite.position.y = radius * 1.1;
-  return sprite;
+  sprite.material.map?.dispose();
+  sprite.material.map = texture;
+  sprite.material.needsUpdate = true;
+  Object.assign(sprite.userData, { aspect: canvas.width / canvas.height, text, bold });
+  fitHeight(sprite);
 }

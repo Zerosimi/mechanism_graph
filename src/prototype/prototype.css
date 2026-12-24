@@ -82,6 +82,17 @@ body {
 .swatch.copy { background: #cc79a7; width: 8px; height: 8px; margin: 0 7px 0 1px; }
 .swatch.reaction { background: #555555; width: 6px; height: 6px; margin: 0 8px 0 2px; }
 
+.edge {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin: 0 4px 0 -1px;
+  vertical-align: middle;
+}
+
+.edge.loss { background: #d55e00; }
+.edge.production { background: #009e73; }
+
 #status {
   position: fixed;
   bottom: 12px;

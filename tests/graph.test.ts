@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
-import { buildGraph, reactionLabel, type MechanismGraph } from '../src/core/graph';
+import { buildGraph, reactionLabel, reactionTitle, type MechanismGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import type { Mechanism } from '../src/core/types';
 
@@ -71,6 +71,18 @@ describe('buildGraph', () => {
 
   it('throws on a hidden name that is not a species', () => {
     expect(() => graphOf(fixture, ['R'], ['OH', 'XX'])).toThrow('hidden species not declared in the .spc file: XX');
+  });
+});
+
+describe('reactionTitle', () => {
+  it('lists every reactant, hv last, then the hidden products', () => {
+    const titles = Object.fromEntries(graphOf(fixture, ['J', 'R'], HIDDEN).reactions.map((node) => [node.reaction.tag, reactionTitle(node)]));
+    expect(titles).toEqual({ J1: 'SRC + hv → HO2', R1: 'SRC + OH →', R2: 'MID + OH → OH + H2O', R3: 'MID →', R5: 'MID → HO2' });
+  });
+
+  it('shows coefficients other than 1, summed for a repeated species', () => {
+    const mechanism = buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;\nOH = IGNORE ;', '<R1> A + A = 0.1 OH + B + 0.2 OH : k;');
+    expect(reactionTitle(graphOf(mechanism, ['R'], ['OH']).reactions[0])).toBe('2 A → 0.3 OH');
   });
 });
 

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KPP mechanism graph · 3D prototype</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="graph"></div>
+    <aside id="panel">
+      <h1>moguntia · 3D prototype</h1>
+      <p class="muted">J, R, H reactions; #DEFFIX species and OH, HO2, NO, NO2, NO3, O3 hidden.</p>
+
+      <h2>Layout</h2>
+      <div class="row">
+        <label><input type="radio" name="dims" value="3" checked /> 3D</label>
+        <label><input type="radio" name="dims" value="2" /> 2D</label>
+        <button id="fit" type="button">Fit</button>
+      </div>
+      <label class="row">Flow, top to bottom <input id="flow" type="range" min="0" max="1" step="0.05" value="0" /></label>
+      <label class="row"><input id="split" type="checkbox" checked /> Split hubs</label>
+      <input id="hubs" class="wide" value="HCHO, CH3O2, CO, C2O3" aria-label="Hubs to split" />
+      <p id="hub-error" class="error-text"></p>
+
+      <h2>Display</h2>
+      <label class="row"><input id="labels" type="checkbox" checked /> Label every species</label>
+      <label class="row"><input id="particles" type="checkbox" /> Particles in reaction direction</label>
+
+      <h2>Explore</h2>
+      <input id="search" class="wide" placeholder="Species name, e.g. ISOP, then Enter" aria-label="Select a species" />
+      <div class="row">
+        <select id="direction" aria-label="Direction">
+          <option value="down" selected>downstream</option>
+          <option value="up">upstream</option>
+          <option value="both">both</option>
+        </select>
+        <select id="depth" aria-label="Depth">
+          <option value="1">1 step</option>
+          <option value="2" selected>2 steps</option>
+          <option value="3">3 steps</option>
+          <option value="Infinity">all</option>
+        </select>
+        <label><input id="hide-rest" type="checkbox" /> hide the rest</label>
+      </div>
+      <p id="selection" class="muted">Nothing selected.</p>
+
+      <ul class="key">
+        <li><span class="swatch start"></span>start species</li>
+        <li><span class="swatch end"></span>end species</li>
+        <li><span class="swatch other"></span>other species</li>
+        <li><span class="swatch copy"></span>copy of a split hub (one per reaction)</li>
+        <li><span class="swatch reaction"></span>reaction</li>
+      </ul>
+      <p class="muted">
+        Click a node to highlight its neighbourhood, the background or Esc to clear. Drag to rotate, right-drag
+        or shift-drag to pan, scroll or pinch to zoom. Hover for names and equations; drag a node to pull it.
+      </p>
+    </aside>
+    <p id="status">Loading…</p>
+    <pre id="error" hidden></pre>
+    <script type="module" src="/src/prototype/main.ts"></script>
+  </body>
+</html>

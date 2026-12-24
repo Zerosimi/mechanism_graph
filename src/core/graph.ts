@@ -83,8 +83,8 @@ export function buildGraph(mechanism: Mechanism, settings: GraphSettings): Mecha
       hiddenProducts: hiddenNames(reaction.products, settings.hidden),
     });
     [...reactants, ...products].forEach(addSpecies);
-    reactants.forEach((name) => graph.edges.push(edge(speciesId(name), id)));
-    products.forEach((name) => graph.edges.push(edge(id, speciesId(name))));
+    reactants.forEach((name) => graph.edges.push(makeEdge(speciesId(name), id)));
+    products.forEach((name) => graph.edges.push(makeEdge(id, speciesId(name))));
   }
   return graph;
 }
@@ -103,7 +103,7 @@ function hiddenNames(terms: Term[], hidden: Set<string>): string[] {
   return names(terms).filter((name) => hidden.has(name));
 }
 
-function edge(source: string, target: string): GraphEdge {
+export function makeEdge(source: string, target: string): GraphEdge {
   return { id: `${source}->${target}`, source, target };
 }
 

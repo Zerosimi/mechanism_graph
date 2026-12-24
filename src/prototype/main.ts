@@ -1,0 +1,242 @@
+// 3D prototype (branch feat/3d_graph, not for merging): the moguntia default view as a live
+// force-directed graph, with hub splitting, a flow slider and click-to-highlight neighbourhoods.
+import ForceGraph3D, { type ForceGraph3DInstance } from '3d-force-graph';
+import type { Object3D, Sprite } from 'three';
+import eqnText from '../../mechanisms/moguntia.eqn?raw';
+import spcText from '../../mechanisms/moguntia.spc?raw';
+import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../core/defaults';
+import { buildGraph } from '../core/graph';
+import { buildMechanism } from '../core/mechanism';
+import { flowDepth, neighbourhood, type Direction } from '../core/neighbourhood';
+import { splitHubs, type SplitGraph } from '../core/split';
+import { COLOURS, FADED, labelSprite, nodeColour, nodeSize, setFixedSize, withAlpha } from './appearance';
+import { toViewData, type ViewLink, type ViewNode } from './viewData';
+import './prototype.css';
+
+type Graph = ForceGraph3DInstance<ViewNode, ViewLink>;
+
+/** Sphere radius per cube root of `nodeVal`, in graph units (the 3d-force-graph default). */
+const NODE_REL_SIZE = 4;
+/** Vertical distance in graph units between two reaction steps under the flow pull. Most nodes
+ * lie 0.5 to 2.5 steps below a start species (5.5 at most), so the rows need wide spacing. */
+const FLOW_STEP = 100;
+/** Strength at flow slider 1; d3's forceY uses 0.1 by default. */
+const MAX_FLOW_STRENGTH = 0.3;
+/** Pull of every node towards the centre, per graph unit of distance. It keeps the small
+ * disconnected chains (O/O1D, NH3, RN222 …) from drifting off, which shrinks the fitted view. */
+const GRAVITY = 0.05;
+/** Distance in graph units between the camera and a clicked node. */
+const FLY_DISTANCE = 400;
+
+const mechanism = buildMechanism(spcText, eqnText);
+const base = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+const depth = flowDepth(base);
+const maxDepth = Math.max(...depth.values());
+
+const state = {
+  drawn: { ...base, copyOf: new Map() } as SplitGraph,
+  /** A species (all its copies) or one reaction, kept by name so it survives a rebuild. */
+  selected: null as null | { kind: 'species' | 'reaction'; key: string },
+  /** Ids of the highlighted neighbourhood; null when nothing is selected. */
+  highlight: null as Set<string> | null,
+  fitOnStop: true,
+};
+const labels = new Map<string, Sprite>();
+
+function main(): void {
+  const graph = new ForceGraph3D(element('graph', HTMLElement), { controlType: 'orbit' }) as unknown as Graph;
+  graph
+    .backgroundColor(COLOURS.background)
+    .nodeRelSize(NODE_REL_SIZE).nodeVal(nodeSize).nodeOpacity(1)
+    .nodeColor((node) => nodeColour(node, isLit(node.id)))
+    .nodeLabel((node) => node.tooltip)
+    .nodeThreeObjectExtend(true)
+    .nodeThreeObject((node) => makeLabel(node) as Object3D)
+    .nodeVisibility((node) => isVisible(node.id))
+    .linkVisibility((link) => isVisible(endId(link.source)) && isVisible(endId(link.target)))
+    .linkOpacity(1)
+    .linkColor((link) => linkColour(link))
+    .linkDirectionalArrowLength(3).linkDirectionalArrowRelPos(1)
+    .linkDirectionalParticles((link) => (checkbox('particles').checked && isLinkLit(link) ? 2 : 0))
+    .linkDirectionalParticleSpeed(0.006).linkDirectionalParticleWidth(1.5)
+    .linkDirectionalParticleColor(() => COLOURS.particle)
+    .onNodeClick((node) => select(graph, node.kind === 'reaction' ? { kind: 'reaction', key: node.id } : { kind: 'species', key: node.name }, node))
+    .onBackgroundClick(() => select(graph, null))
+    .onEngineStop(() => settled(graph))
+    .d3Force('flow', flowForce())
+    .d3Force('gravity', gravityForce());
+  wireControls(graph);
+  rebuild(graph);
+}
+
+function wireControls(graph: Graph): void {
+  document.querySelectorAll<HTMLInputElement>('input[name=dims]').forEach((radio) => radio.addEventListener('change', () => {
+    const dims = radio.value === '2' ? 2 : 3;
+    graph.numDimensions(dims);
+    if (dims === 2) graph.cameraPosition({ x: 0, y: 0, z: graph.cameraPosition().z }, { x: 0, y: 0, z: 0 }, 600);
+    state.fitOnStop = true;
+    setStatus('settling');
+  }));
+  element('fit', HTMLButtonElement).addEventListener('click', () => graph.zoomToFit(600, 40, (node) => isVisible(node.id)));
+  // Re-setting the same data restarts the simulation with all positions kept. d3ReheatSimulation()
+  // would be the direct way, but in three-forcegraph 1.44 it throws (it calls state.resetCountdown).
+  element('flow', HTMLInputElement).addEventListener('input', () => { graph.graphData(graph.graphData()); setStatus('settling'); });
+  for (const id of ['split', 'hubs']) element(id, HTMLInputElement).addEventListener('change', () => rebuild(graph));
+  for (const id of ['particles', 'labels', 'hide-rest']) element(id, HTMLInputElement).addEventListener('change', () => restyle(graph));
+  for (const id of ['direction', 'depth']) element(id, HTMLSelectElement).addEventListener('change', () => updateHighlight(graph));
+  element('search', HTMLInputElement).addEventListener('change', (event) => search(graph, (event.target as HTMLInputElement).value));
+  window.addEventListener('keydown', (event) => event.key === 'Escape' && select(graph, null));
+  window.addEventListener('resize', () => graph.width(window.innerWidth).height(window.innerHeight));
+}
+
+/** Rebuilds the drawn graph after the split settings change, keeping node positions. */
+function rebuild(graph: Graph): void {
+  const hubs = checkbox('split').checked ? element('hubs', HTMLInputElement).value.split(/[\s,]+/).filter(Boolean) : [];
+  try {
+    state.drawn = hubs.length > 0 ? splitHubs(base, new Set(hubs)) : { ...base, copyOf: new Map() };
+    element('hub-error', HTMLElement).textContent = '';
+  } catch (error) {
+    element('hub-error', HTMLElement).textContent = error instanceof Error ? error.message : String(error);
+    return;
+  }
+  labels.clear();
+  state.fitOnStop = true;
+  graph.graphData(toViewData(state.drawn, state.drawn.copyOf, depth, graph.graphData().nodes));
+  setStatus('settling');
+  updateHighlight(graph);
+}
+
+function select(graph: Graph, selected: typeof state.selected, node?: ViewNode): void {
+  state.selected = selected;
+  updateHighlight(graph);
+  if (node) flyTo(graph, node);
+}
+
+function search(graph: Graph, text: string): void {
+  const node = graph.graphData().nodes.find((n) => n.kind !== 'reaction' && n.name.toLowerCase() === text.trim().toLowerCase());
+  if (node) select(graph, { kind: 'species', key: node.name }, node);
+  else element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
+}
+
+function updateHighlight(graph: Graph): void {
+  const { selected, drawn } = state;
+  const starts = !selected ? [] : selected.kind === 'reaction'
+    ? drawn.reactions.filter((r) => r.id === selected.key).map((r) => r.id)
+    : drawn.species.filter((s) => s.name === selected.key).map((s) => s.id);
+  const direction = element('direction', HTMLSelectElement).value as Direction;
+  const steps = Number(element('depth', HTMLSelectElement).value);
+  state.highlight = starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
+  const lit = [...(state.highlight ?? [])];
+  element('selection', HTMLElement).textContent = !state.highlight ? 'Nothing selected.'
+    : `${selected?.key}: ${lit.filter((id) => id.startsWith('s:')).length} species nodes and `
+      + `${lit.filter((id) => id.startsWith('r:')).length} reactions lit (${direction}, ${steps === Infinity ? 'all' : steps} steps).`;
+  restyle(graph);
+}
+
+/** Re-applies colours, visibility and labels after the highlight or a display option changes. */
+function restyle(graph: Graph): void {
+  graph.nodeColor(graph.nodeColor()).nodeVisibility(graph.nodeVisibility()).linkVisibility(graph.linkVisibility())
+    .linkColor(graph.linkColor()).linkDirectionalParticles(graph.linkDirectionalParticles());
+  for (const node of graph.graphData().nodes) {
+    const sprite = labels.get(node.id);
+    if (sprite) styleLabel(sprite, node);
+  }
+}
+
+function makeLabel(node: ViewNode): Sprite | undefined {
+  if (node.label === '') return undefined;
+  const sprite = labelSprite(node, Math.cbrt(nodeSize(node)) * NODE_REL_SIZE);
+  styleLabel(sprite, node);
+  labels.set(node.id, sprite);
+  return sprite;
+}
+
+/**
+ * With a selection, only lit nodes are labelled, species at a fixed size on screen. Without one,
+ * species are labelled (all, or only start and end), and start and end at a fixed size.
+ */
+function styleLabel(sprite: Sprite, node: ViewNode): void {
+  if (state.highlight) {
+    sprite.visible = state.highlight.has(node.id);
+    setFixedSize(sprite, sprite.visible && node.kind !== 'reaction');
+    return;
+  }
+  sprite.visible = node.kind === 'species' && (checkbox('labels').checked || node.role !== 'other');
+  setFixedSize(sprite, node.kind === 'species' && node.role !== 'other');
+}
+
+const isLit = (id: string) => !state.highlight || state.highlight.has(id);
+const isVisible = (id: string) => !(state.highlight && checkbox('hide-rest').checked) || isLit(id);
+const endId = (end: string | ViewNode) => (typeof end === 'string' ? end : end.id);
+const isLinkLit = (link: ViewLink) => isLit(endId(link.source)) && isLit(endId(link.target));
+
+function linkColour(link: ViewLink): string {
+  if (!isLinkLit(link)) return withAlpha(COLOURS.link, FADED);
+  return state.highlight ? COLOURS.highlightedLink : withAlpha(COLOURS.link, 0.6);
+}
+
+/** Pulls each node with a flow depth towards its row: start species at the top. */
+function flowForce() {
+  let nodes: ViewNode[] = [];
+  const force = (alpha: number) => {
+    const strength = Number(element('flow', HTMLInputElement).value) * MAX_FLOW_STRENGTH;
+    if (strength === 0) return;
+    for (const node of nodes) {
+      if (node.flowDepth === undefined) continue;
+      const target = (maxDepth / 2 - node.flowDepth) * FLOW_STEP;
+      node.vy = (node.vy ?? 0) + (target - (node.y ?? 0)) * strength * alpha;
+    }
+  };
+  return Object.assign(force, { initialize: (all: ViewNode[]) => { nodes = all; } });
+}
+
+/** Pulls every node towards the centre, on all axes. */
+function gravityForce() {
+  let nodes: ViewNode[] = [];
+  const force = (alpha: number) => {
+    for (const node of nodes) {
+      node.vx = (node.vx ?? 0) - (node.x ?? 0) * GRAVITY * alpha;
+      node.vy = (node.vy ?? 0) - (node.y ?? 0) * GRAVITY * alpha;
+      if (node.z !== undefined) node.vz = (node.vz ?? 0) - node.z * GRAVITY * alpha;
+    }
+  };
+  return Object.assign(force, { initialize: (all: ViewNode[]) => { nodes = all; } });
+}
+
+function flyTo(graph: Graph, node: ViewNode): void {
+  const { x = 0, y = 0, z = 0 } = node;
+  if (graph.numDimensions() === 2) {
+    graph.cameraPosition({ x, y, z: FLY_DISTANCE }, { x, y, z }, 1000);
+    return;
+  }
+  const ratio = 1 + FLY_DISTANCE / (Math.hypot(x, y, z) || 1); // stand further out than the node, on the line from the centre
+  graph.cameraPosition({ x: x * ratio, y: y * ratio, z: z * ratio }, { x, y, z }, 1000);
+}
+
+function settled(graph: Graph): void {
+  setStatus('settled');
+  if (!state.fitOnStop) return;
+  state.fitOnStop = false;
+  graph.zoomToFit(800, 40, (node) => isVisible(node.id));
+}
+
+function setStatus(text: 'settling' | 'settled'): void {
+  element('status', HTMLElement).textContent = `Layout: ${text}`;
+}
+
+const checkbox = (id: string) => element(id, HTMLInputElement);
+
+function element<T extends Element>(id: string, type: { new (): T; prototype: T }): T {
+  const found = document.getElementById(id);
+  if (!(found instanceof type)) throw new Error(`prototype.html has no ${type.name} with id '${id}'`);
+  return found;
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(error);
+  const box = element('error', HTMLElement);
+  box.textContent = `Could not draw the mechanism:\n${error instanceof Error ? error.message : String(error)}`;
+  box.hidden = false;
+}

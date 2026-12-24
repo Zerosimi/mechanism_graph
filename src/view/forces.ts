@@ -24,10 +24,12 @@ export interface Force {
 /**
  * While `isOn()`, pulls each node with a flow depth towards the height of its row: start species
  * (depth 0) at the top, each reaction step FLOW_STEP lower, the rows centred on y = 0. Nodes
- * without a depth (hub copies, nodes no start species reaches) feel no pull.
+ * without a depth (hub copies, nodes no start species reaches) feel no pull. The deepest row is
+ * read from the nodes, which the simulation hands over again with every new graph.
  */
-export function flowForce(isOn: () => boolean, maxDepth: number): Force {
+export function flowForce(isOn: () => boolean): Force {
   let nodes: ViewNode[] = [];
+  let maxDepth = 0;
   const force = (alpha: number): void => {
     if (!isOn()) return;
     for (const node of nodes) {
@@ -36,7 +38,11 @@ export function flowForce(isOn: () => boolean, maxDepth: number): Force {
       node.vy = (node.vy ?? 0) + (target - (node.y ?? 0)) * FLOW_STRENGTH * alpha;
     }
   };
-  return Object.assign(force, { initialize: (all: ViewNode[]) => { nodes = all; } });
+  const initialize = (all: ViewNode[]): void => {
+    nodes = all;
+    maxDepth = Math.max(0, ...all.map((node) => node.flowDepth ?? 0));
+  };
+  return Object.assign(force, { initialize });
 }
 
 /** Pulls every node towards the centre; along z only while the simulation runs in 3D. */

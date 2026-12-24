@@ -36,8 +36,6 @@ export interface ViewState {
 }
 
 export interface ViewOptions {
-  /** Largest flow depth in the graph, for the flow force. */
-  maxDepth: number;
   /** The display switches of the panel, read whenever they matter. */
   flow: () => boolean;
   particles: () => boolean;
@@ -82,7 +80,7 @@ export class GraphView {
       .onNodeClick((node) => options.onClick(node))
       .onBackgroundClick(() => options.onClick(null))
       .onEngineStop(() => this.settled())
-      .d3Force('flow', flowForce(options.flow, options.maxDepth))
+      .d3Force('flow', flowForce(options.flow))
       .d3Force('gravity', gravityForce());
     window.addEventListener('resize', () => this.graph.width(window.innerWidth).height(window.innerHeight));
   }

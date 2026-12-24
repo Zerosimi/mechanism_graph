@@ -1,13 +1,14 @@
-# Stage 3: the force view
+# Stages 3 and 4: the force view and its controls
 
 Turns the mechanism model from stage 1 into a bipartite graph and draws it as a live force layout in 3D, with a switch to 2D. You explore it by clicking: a species or reaction lights up its neighbourhood and the rest fades. It replaces the layered ELK/SVG view of stage 2, which was hard to read (see "Why this view").
 
-The page always shows the default view of moguntia. Controls for reaction kinds and the hidden list come in the next step.
+The panel chooses which reaction kinds are drawn and which species are hidden (stage 4); the page starts with moguntia's default view.
 
 ## Entry points
 
 - `src/core/` (no DOM, unit-tested):
   - `buildGraph(mechanism, settings)` and `reactionLabel(node)` in `graph.ts` decide what is drawn.
+  - `reactionKinds` in `mechanism.ts` lists the kinds for the panel.
   - `neighbourhood` and `flowDepth` are in `neighbourhood.ts`.
   - `splitHubs` and `suggestHubs` are in `split.ts`.
   - `parseSpeciesDictionary` in `speciesDictionary.ts` reads the hover texts.
@@ -16,8 +17,8 @@ The page always shows the default view of moguntia. Controls for reaction kinds 
   - `forces.ts` holds the flow and gravity forces, with no DOM, so they are unit-tested.
   - `graphView.ts` (`GraphView`) owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
   - `appearance.ts` holds the colours, node sizes and label sprites.
-  - `legend.ts` (`renderSummary`) writes the panel header.
-- `src/main.ts` reads the files, owns the state (drawn graph, selection, highlight, species of interest) and wires the panel in `index.html`.
+  - `legend.ts` writes the panel header (`renderSummary`) and the kind checkboxes (`renderKinds`).
+- `src/main.ts` reads the files, owns the state (drawn graph, selection, highlight, species of interest) and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden list, `rebuild` after a change of split settings.
 
 ## What is drawn
 
@@ -31,7 +32,7 @@ The page always shows the default view of moguntia. Controls for reaction kinds 
 - **Start and end species:** classified on all active reactions, hidden species included (see `docs/mechanism.md`). Hiding a species never changes which species are start or end species.
 - **Validation:** a hidden name that is not declared in the `.spc` throws an error. With an empty hidden list every species is drawn, `#DEFFIX` included.
 
-Moguntia (`tests/graph.test.ts`; the default row is also checked in the browser):
+Moguntia (`tests/graph.test.ts`; every row is also checked in the browser, `verification/04-controls/`):
 
 | View | Species | Reactions | Edges | Not drawn |
 | --- | --- | --- | --- | --- |
@@ -39,6 +40,16 @@ Moguntia (`tests/graph.test.ts`; the default row is also checked in the browser)
 | J, R, H; `#DEFFIX` hidden | 95 | 274 | 1145 | 0 |
 | all kinds; `#DEFFIX` hidden | 95 | 613 | 1484 | 0 |
 | all kinds; nothing hidden | 102 | 613 | 1838 | 0 |
+
+## Reaction kinds and hidden species
+
+- **Reaction kinds:** one checkbox per kind in the `.eqn` (`reactionKinds`), in order of first appearance, labelled with its number of reactions, e.g. `D (56)`. Hovering shows the first reaction of the kind, e.g. `D001: O3 = DEPOSITION`. `DEFAULT_ACTIVE_KINDS` (J, R, H) are ticked at start; a default kind the mechanism lacks stays unticked. Start and end species are classified on the ticked kinds, so with E ticked moguntia has no start species, and the flow pull has nothing to act on.
+- **Hidden species:** names separated by commas or spaces. Enter, or leaving the box, applies the list. Default restores `defaultHidden` (every `#DEFFIX` species plus `DEFAULT_HIDDEN_HUBS`). An empty list draws every species. A name that is not declared in the `.spc` shows the error under the box, and the graph stays as it was.
+- **Why that default:** drawn as nodes, the `#DEFFIX` placeholders (AIR, DUMMY, EMISSION, DEPOSITION, TRANSPORT) become hubs that connect almost every species. The small inorganic hubs spread every neighbourhood: with OH, HO2, NO, NO2, NO3 and O3 shown, two steps downstream of ISOP reach 70 of 95 species, against 30 with them hidden. They are also in more reactions than any organic hub: with J, R and H and only `#DEFFIX` hidden, HO2 is in 120, OH in 112, NO2 in 70 and HCHO in 69 (`verification/04-controls/reference_hubs.py`).
+- **After a change**, `applySettings` rebuilds the base graph and recomputes the flow depth, the roles and the summary.
+  - Nodes keep their positions. A new node starts at the old position of its first neighbour that was drawn before: a new hub copy at its reaction, a new D, E, TI or TO reaction at its species. A node without such a neighbour starts where d3 puts it, on a spiral around the centre.
+  - The hub field takes the new suggestions only if it still holds the last ones; a list you typed stays. If a listed hub is no longer a species node, its error shows under the field and the graph is drawn unsplit.
+  - A selection whose node is no longer drawn is cleared, and the species of interest are checked again.
 
 ## Why this view
 
@@ -67,7 +78,7 @@ Two forces are added in `src/view/forces.ts`. Each tick, a force adds to the vel
 | Force | Rule | Constant and reason |
 | --- | --- | --- |
 | gravity | `v −= position · GRAVITY · alpha`, on x and y, and on z in 3D | `GRAVITY = 0.05`: keeps the small chains that are not connected to the main graph (O/O1D, NH3, RN222 …) from drifting off. Otherwise they shrink the fitted view |
-| flow (switch) | `vy += (target − y) · FLOW_STRENGTH · alpha` with `target = (maxDepth/2 − depth) · FLOW_STEP` | `FLOW_STEP = 100` graph units per reaction step: most nodes lie 0.5 to 2.5 steps below a start species, so narrower rows make a thin band. `FLOW_STRENGTH = 0.3`, 3× d3's `forceY` default of 0.1. Both were chosen by eye in the prototype so that the rows show against the springs |
+| flow (switch) | `vy += (target − y) · FLOW_STRENGTH · alpha` with `target = (maxDepth/2 − depth) · FLOW_STEP`, where `maxDepth` is the deepest row among the drawn nodes | `FLOW_STEP = 100` graph units per reaction step: most nodes lie 0.5 to 2.5 steps below a start species, so narrower rows make a thin band. `FLOW_STRENGTH = 0.3`, 3× d3's `forceY` default of 0.1. Both were chosen by eye in the prototype so that the rows show against the springs |
 
 **Flow depth** (`flowDepth`) is the number of reaction steps below the nearest start species: a species reached through one reaction has depth 1, and the reaction between them 0.5. In the default view it is at most 5.5. Nodes that no start species reaches, and all hub copies, have no depth and feel no pull. The library's built-in top-down mode (`dagMode`) needs a graph without cycles, and moguntia has cycles (e.g. CH3O2 ⇄ CH3O2H), so the pull is a force of our own.
 
@@ -77,8 +88,8 @@ The engine stops 15 s after each start (three-forcegraph's `cooldownTime`). It d
 
 - **One step** is species → reaction → species. "Downstream" follows the edges, "upstream" goes against them, and "both" is the union of the two. The depth choices are 1, 2, 3 or all steps.
 - **Clicking a species** selects all of its copies. Clicking a reaction selects that reaction. The selection is kept by name, so it survives a rebuild (e.g. ticking "split hubs").
-- **Hub splitting** replaces each chosen hub by one copy per reaction it takes part in (`splitHubs`). A hub on both sides of a reaction gets one copy with both edges. Copies keep the hub's name and role and have the id `<hub id>@<reaction id>`. A new copy starts at its reaction's position, and every other node keeps its position across a rebuild.
-- **Splitting is off at start.** The hub field holds the 4 species (`SUGGESTED_HUB_COUNT`) that take part in the most drawn reactions (`suggestHubs`); equal counts go by name. For moguntia these are HCHO, CH3O2, CO and C2O3. The next one is CH3CHO with 29.
+- **Hub splitting** replaces each chosen hub by one copy per reaction it takes part in (`splitHubs`). A hub on both sides of a reaction gets one copy with both edges. Copies keep the hub's name and role and have the id `<hub id>@<reaction id>`. A new copy starts at its reaction's position, and every other node keeps its position across a rebuild (see "After a change" above).
+- **Splitting is off at start.** The hub field holds the 4 species (`SUGGESTED_HUB_COUNT`) that take part in the most drawn reactions of the current view (`suggestHubs`); equal counts go by name. For moguntia these are HCHO, CH3O2, CO and C2O3. The next one is CH3CHO with 29.
 - Effect on ISOP downstream, as (all lit nodes, lit species nodes):
   - unsplit: (14, 11) at 1 step, (59, 30) at 2 and (153, 45) at 3
   - split: (14, 11), (71, 47) and (159, 92)
@@ -117,7 +128,9 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 ## Known limitations
 
 - Moguntia and `species_dictionary.csv` are compiled into the app. To show another mechanism, change the three `?raw` imports in `src/main.ts`.
-- Reaction kinds and the hidden list are fixed; they become controls in the next step.
+- The kinds and the hidden list are not kept across a page reload.
+- Each ticked or unticked kind rebuilds the graph and restarts the layout, so the camera fits again about 15 s later.
+- With D, E, TI and TO ticked, every species carries a fan of reactions that link it only to a hidden placeholder, which crowds the picture.
 - **The overview is still a cloud.** The full view becomes readable through highlighting, "hide the rest" and zooming in, not at a glance.
 - Splitting leaves many small fragments. A copy shows only its own reaction, so following a path through a split hub needs the highlight.
 - **Flow depth is shallow.** End species such as ELVOC, SVOC, MSA and PB210 have depth 1 and H2SO4 depth 2, so under the flow pull they sit near the top rather than at the bottom.
@@ -126,4 +139,4 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - After each restyle the engine ticks for another 15 s (workaround 2). This costs CPU but does not move nodes.
 - The build is one 1.8 MB script (three.js and the libraries). Vite warns about the chunk size.
 - The colours are provisional; you plan to rework them.
-- Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/`, plus your manual checks. Not tested in Safari or Firefox.
+- Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/` and `verification/04-controls/`, plus your manual checks. Not tested in Safari or Firefox.

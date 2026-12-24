@@ -49,15 +49,27 @@ describe('toViewData on moguntia', () => {
     expect(split.find((node) => node.id === 's:ISOP')?.flowDepth).toBe(0);
   });
 
+  const placed = nodes.map((node, i) => ({ ...node, x: i, y: 2 * i, z: 3 * i }));
+  const old = new Map(placed.map((node) => [node.id, node]));
+
   it('keeps positions across a rebuild and starts a new copy at its reaction', () => {
-    const placed = nodes.map((node, i) => ({ ...node, x: i, y: 2 * i, z: 3 * i }));
-    const old = new Map(placed.map((node) => [node.id, node]));
     const drawn = splitHubs(base, HUBS);
     const rebuilt = new Map(toViewData(drawn, drawn.copyOf, depth, dictionary, placed).nodes.map((node) => [node.id, node]));
     expect(position(rebuilt.get('s:ISOP'))).toEqual(position(old.get('s:ISOP')));
     const copy = [...drawn.copyOf.keys()].find((id) => id.startsWith('s:HCHO@'));
     expect(copy).toBeDefined();
     expect(position(rebuilt.get(copy as string))).toEqual(position(old.get((copy as string).split('@')[1])));
+  });
+
+  it('starts a new reaction at its species, and a node without a drawn neighbour nowhere', () => {
+    // Switch D on and show O3. <D002> HNO3 = DEPOSITION is new, HNO3 was drawn before.
+    // <D001> O3 = DEPOSITION is new, and so is O3, its only drawn neighbour.
+    const hidden = new Set([...defaultHidden(mechanism)].filter((name) => name !== 'O3'));
+    const wider = buildGraph(mechanism, { activeKinds: new Set([...DEFAULT_ACTIVE_KINDS, 'D']), hidden });
+    const rebuilt = new Map(toViewData(wider, new Map(), flowDepth(wider), dictionary, placed).nodes.map((node) => [node.id, node]));
+    expect([old.has('r:D002'), old.has('s:HNO3'), old.has('r:D001'), old.has('s:O3')]).toEqual([false, true, false, false]);
+    expect(position(rebuilt.get('r:D002'))).toEqual(position(old.get('s:HNO3')));
+    expect(position(rebuilt.get('r:D001'))).toEqual([undefined, undefined, undefined]);
   });
 });
 

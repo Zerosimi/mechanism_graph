@@ -4,13 +4,14 @@ import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';
 import dictionaryText from '../mechanisms/species_dictionary.csv?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
-import { buildGraph, type GraphSettings, type MechanismGraph } from './core/graph';
-import { buildMechanism } from './core/mechanism';
+import { buildGraph, type MechanismGraph } from './core/graph';
+import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
 import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictionary';
 import { splitHubs, suggestHubs, type SplitGraph } from './core/split';
+import type { Mechanism } from './core/types';
 import { GraphView, type ViewState } from './view/graphView';
-import { renderSummary } from './view/legend';
+import { renderKinds, renderSummary } from './view/legend';
 import { toViewData, type ViewNode } from './view/viewData';
 import './view/style.css';
 
@@ -27,10 +28,13 @@ interface AppState extends ViewState {
 
 /** Everything the panel handlers need. */
 interface App {
-  /** The graph before any hub is split. */
+  mechanism: Mechanism;
+  /** The graph of the chosen reaction kinds and hidden list, before any hub is split. */
   base: MechanismGraph;
   /** Reaction steps below the nearest start species, by node id (see flowDepth). */
   depth: Map<string, number>;
+  /** The hub list last suggested: the hub field is refilled only while it still holds it. */
+  suggested: string;
   dictionary: Map<string, SpeciesInfo>;
   state: AppState;
   view: GraphView;
@@ -38,16 +42,13 @@ interface App {
 
 function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
-  const settings: GraphSettings = { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) };
-  const base = buildGraph(mechanism, settings);
-  const depth = flowDepth(base);
   const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
-  renderSummary(element('summary', HTMLElement), MECHANISM_NAME, base, settings);
-  input('hubs').value = suggestHubs(base, SUGGESTED_HUB_COUNT).join(', ');
+  renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), new Set(DEFAULT_ACTIVE_KINDS));
+  fillDefaultHidden(mechanism);
 
-  const state: AppState = { drawn: { ...base, copyOf: new Map() }, selected: null, highlight: null, interest: new Set() };
+  const empty: MechanismGraph = { species: [], reactions: [], edges: [], omitted: [] };
+  const state: AppState = { drawn: { ...empty, copyOf: new Map() }, selected: null, highlight: null, interest: new Set() };
   const view = new GraphView(element('graph', HTMLElement), state, {
-    maxDepth: Math.max(...depth.values()),
     flow: () => input('flow').checked,
     particles: () => input('particles').checked,
     labelAll: () => input('labels').checked,
@@ -56,13 +57,24 @@ function main(): void {
     onStatus: (status) => { element('status', HTMLElement).textContent = `Layout: ${status}`; },
     onError: showError,
   });
-  const app: App = { base, depth, dictionary, state, view };
+  const app: App = { mechanism, base: empty, depth: new Map(), suggested: '', dictionary, state, view };
   wireControls(app);
-  rebuild(app);
+  applySettings(app);
 }
 
 function wireControls(app: App): void {
   const { view } = app;
+  element('kinds', HTMLElement).addEventListener('change', () => applySettings(app));
+  textarea('hidden').addEventListener('change', () => applySettings(app));
+  textarea('hidden').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault(); // Enter applies the list (through the change event) instead of starting a new line
+    textarea('hidden').blur();
+  });
+  element('hidden-default', HTMLButtonElement).addEventListener('click', () => {
+    fillDefaultHidden(app.mechanism);
+    applySettings(app);
+  });
   document.querySelectorAll<HTMLInputElement>('input[name=dims]').forEach((radio) => radio.addEventListener('change', () => view.setDimensions(radio.value === '2' ? 2 : 3)));
   element('fit', HTMLButtonElement).addEventListener('click', () => view.fit());
   input('flow').addEventListener('change', () => view.restart());
@@ -74,15 +86,45 @@ function wireControls(app: App): void {
   window.addEventListener('keydown', (event) => event.key === 'Escape' && select(app, null));
 }
 
-/** Redraws after the split settings change; nodes keep their positions. */
-function rebuild(app: App): void {
-  const hubs = input('split').checked ? names('hubs') : [];
+/**
+ * Rebuilds the base graph from the reaction kinds and the hidden list, recomputes what depends
+ * on it, and redraws. A hidden name that is not a species leaves the graph as it was.
+ */
+function applySettings(app: App): void {
+  const activeKinds = new Set([...element('kinds', HTMLElement).querySelectorAll<HTMLInputElement>('input:checked')].map((box) => box.value));
   try {
-    app.state.drawn = hubs.length > 0 ? splitHubs(app.base, new Set(hubs)) : { ...app.base, copyOf: new Map() };
+    app.base = buildGraph(app.mechanism, { activeKinds, hidden: new Set(names(textarea('hidden'))) });
+    element('hidden-error', HTMLElement).textContent = '';
+  } catch (error) {
+    element('hidden-error', HTMLElement).textContent = message(error);
+    return;
+  }
+  app.depth = flowDepth(app.base);
+  renderSummary(element('summary', HTMLElement), MECHANISM_NAME, app.base);
+  const suggestion = suggestHubs(app.base, SUGGESTED_HUB_COUNT).join(', ');
+  if (input('hubs').value === app.suggested) input('hubs').value = suggestion;
+  app.suggested = suggestion;
+  setInterest(app);
+  rebuild(app);
+}
+
+function fillDefaultHidden(mechanism: Mechanism): void {
+  textarea('hidden').value = [...defaultHidden(mechanism)].join(', ');
+}
+
+/**
+ * Redraws after the base graph or the split settings change; nodes keep their positions. If the
+ * hubs cannot be split, the graph is drawn unsplit: the base may have changed under the hub list.
+ */
+function rebuild(app: App): void {
+  const hubs = input('split').checked ? names(input('hubs')) : [];
+  const unsplit: SplitGraph = { ...app.base, copyOf: new Map() };
+  try {
+    app.state.drawn = hubs.length > 0 ? splitHubs(app.base, new Set(hubs)) : unsplit;
     element('hub-error', HTMLElement).textContent = '';
   } catch (error) {
-    element('hub-error', HTMLElement).textContent = error instanceof Error ? error.message : String(error);
-    return;
+    app.state.drawn = unsplit;
+    element('hub-error', HTMLElement).textContent = message(error);
   }
   const { drawn } = app.state;
   app.view.show(toViewData(drawn, drawn.copyOf, app.depth, app.dictionary, app.view.nodes()));
@@ -91,7 +133,7 @@ function rebuild(app: App): void {
 
 /** Reads the species of interest; the names must be species of the graph. */
 function setInterest(app: App): void {
-  const wanted = names('interest');
+  const wanted = names(input('interest'));
   const known = new Set(app.base.species.map((node) => node.name));
   const unknown = wanted.filter((name) => !known.has(name));
   element('interest-error', HTMLElement).textContent = unknown.length > 0 ? `not a species in this view: ${unknown.join(', ')}` : '';
@@ -126,6 +168,7 @@ function updateHighlight(app: App): void {
     : drawn.species.filter((s) => s.name === selected.key).map((s) => s.id);
   const direction = element('direction', HTMLSelectElement).value as Direction;
   const steps = Number(element('depth', HTMLSelectElement).value);
+  if (starts.length === 0) app.state.selected = null; // its node is no longer drawn
   const lit = starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
   app.state.highlight = lit;
   element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.'
@@ -135,9 +178,11 @@ function updateHighlight(app: App): void {
 }
 
 /** The names in a text field, separated by commas or spaces. */
-const names = (id: string) => input(id).value.split(/[\s,]+/).filter(Boolean);
+const names = (field: HTMLInputElement | HTMLTextAreaElement) => field.value.split(/[\s,]+/).filter(Boolean);
 
 const input = (id: string) => element(id, HTMLInputElement);
+const textarea = (id: string) => element(id, HTMLTextAreaElement);
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function element<T extends Element>(id: string, type: { new (): T; prototype: T }): T {
   const found = document.getElementById(id);
@@ -148,7 +193,7 @@ function element<T extends Element>(id: string, type: { new (): T; prototype: T 
 function showError(error: unknown): void {
   console.error(error);
   const box = element('error', HTMLElement);
-  box.textContent = `Could not draw the mechanism:\n${error instanceof Error ? error.message : String(error)}`;
+  box.textContent = `Could not draw the mechanism:\n${message(error)}`;
   box.hidden = false;
 }
 

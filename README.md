@@ -22,9 +22,11 @@ The app draws the mechanism as a live 3D force layout: species and reactions are
 
 - **Move around:** drag to rotate, right-drag or shift-drag to pan, scroll or pinch to zoom. Fit shows the whole graph again.
 - **Explore:** click a species or reaction, or type a species name and press Enter. Its neighbourhood lights up (downstream, upstream or both, 1–3 steps or all) and the rest fades. Click the background or press Esc to clear. "Hide the rest" shows only the lit part.
+- **Reaction kinds:** tick the kinds of reaction to draw (by tag prefix: J, R, H, … for moguntia). Each shows its number of reactions; hover for its first reaction. Start and end species are recomputed for the ticked kinds.
+- **Hidden species** are drawn as text on their reactions instead of as nodes. Edit the list and press Enter, clear it to see the whole mechanism, or press Default to get back the `#DEFFIX` species plus OH, HO2, NO, NO2, NO3 and O3.
 - **Hover** over a node for its formula, common name and category (from `mechanisms/species_dictionary.csv`), or a reaction's equation.
 - **Species of interest** keep a large label, like start and end species.
-- **Split hubs** draws each listed hub as one small copy per reaction, so the few species in most reactions stop pulling everything together. The field is pre-filled with the four species in the most reactions.
+- **Split hubs** draws each listed hub as one small copy per reaction, so the few species in most reactions stop pulling everything together. The field is pre-filled with the four species in the most drawn reactions, and follows the kinds and hidden list until you type your own.
 - **Flow** pulls start species to the top and each reaction step further down. **2D** flattens the layout.
 
 How the view works, and its limitations, are in `docs/graph-view.md`.
@@ -34,7 +36,7 @@ How the view works, and its limitations, are in `docs/graph-view.md`.
 - `npm test` runs all tests.
 - `npm run typecheck` checks the TypeScript types.
 - `sh verification/01-parser/run.sh` reproduces the parser checks in `verification/01-parser/REPORT.md`.
-- `sh verification/03-force-view/run.sh <chrome-executable>` reproduces the force-view checks in `verification/03-force-view/REPORT.md`, including a run of the built app in headless Chrome.
+- `sh verification/04-controls/run.sh <chrome-executable>` reproduces the checks of the force view and its controls in `verification/04-controls/REPORT.md`, including a run of the built app in headless Chrome.
 
 ## Input files
 

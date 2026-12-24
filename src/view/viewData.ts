@@ -34,13 +34,19 @@ export interface ViewLink {
 
 /**
  * Nodes keep the position of the node with the same id in `previous`, so the picture stays
- * stable when settings change. A new hub copy starts at its reaction's old position.
+ * stable when settings change. A new node starts at the old position of its first neighbour
+ * that was drawn before, e.g. a new hub copy at its reaction; with none it gets no position.
  */
 export function toViewData(
   graph: MechanismGraph, copyOf: Map<string, string>, depth: Map<string, number>,
   dictionary: Map<string, SpeciesInfo>, previous: ViewNode[],
 ) {
   const old = new Map(previous.map((node) => [node.id, node]));
+  const neighbours = new Map<string, string[]>();
+  for (const { source, target } of graph.edges) {
+    neighbours.set(source, [...(neighbours.get(source) ?? []), target]);
+    neighbours.set(target, [...(neighbours.get(target) ?? []), source]);
+  }
   const species: ViewNode[] = graph.species.map((node) => {
     const copy = copyOf.has(node.id);
     const info = dictionary.get(node.name);
@@ -55,16 +61,16 @@ export function toViewData(
     tooltip: `<b>${escape(node.reaction.tag)}</b><br>${escape(node.reaction.equation)}`,
     flowDepth: depth.get(node.id),
   }));
-  const nodes = [...species, ...reactions].map((node) => ({ ...node, ...startPosition(node.id, old) }));
+  const nodes = [...species, ...reactions].map((node) => ({ ...node, ...startPosition(node.id, old, neighbours) }));
   const links: ViewLink[] = graph.edges.map((edge) => ({
     id: edge.id, source: edge.source, target: edge.target, kind: edge.source.startsWith('r:') ? 'production' : 'loss',
   }));
   return { nodes, links };
 }
 
-function startPosition(id: string, old: Map<string, ViewNode>): Pick<ViewNode, 'x' | 'y' | 'z'> {
-  const same = old.get(id) ?? old.get(id.split('@')[1] ?? '');
-  return same ? { x: same.x, y: same.y, z: same.z } : {};
+function startPosition(id: string, old: Map<string, ViewNode>, neighbours: Map<string, string[]>): Pick<ViewNode, 'x' | 'y' | 'z'> {
+  const near = old.get(id) ?? (neighbours.get(id) ?? []).map((other) => old.get(other)).find(Boolean);
+  return near ? { x: near.x, y: near.y, z: near.z } : {};
 }
 
 function speciesTooltip(name: string, info: SpeciesInfo | undefined, role: string): string {

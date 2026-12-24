@@ -6,6 +6,7 @@ Turns a KPP species file (`.spc`) and equation file (`.eqn`) into the model in `
 
 - `buildMechanism(spcText, eqnText)` (`src/core/mechanism.ts`) parses both files and checks that every species used in a reaction is declared in the `.spc`. Errors start with `.spc:` or `.eqn:` and name the line.
 - `classifyEndpoints(mechanism, activeKinds)` (`src/core/classify.ts`) returns the start and end species for a set of reaction kinds.
+- `reactionKinds(mechanism)` (`src/core/mechanism.ts`) lists the kinds in order of first appearance, each with its number of reactions and its first reaction, for the panel's kind checkboxes.
 
 ## Accepted `.eqn` syntax
 

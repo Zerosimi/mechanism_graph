@@ -1,4 +1,4 @@
-// Default view settings, agreed with the user. Step 4 turns kinds and hidden species into editable controls.
+// Default view settings, agreed with the user. The panel starts from them; kinds and the hidden list are editable there.
 import type { Mechanism } from './types';
 
 /** Reaction kinds drawn by default: photolysis, thermal and heterogeneous reactions. */

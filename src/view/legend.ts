@@ -1,15 +1,28 @@
-// The summary at the top of the panel: the mechanism, the size of its graph and the settings
-// that built it. The colour key is static and lives in index.html.
-import type { GraphSettings, MechanismGraph } from '../core/graph';
+// Panel parts built from the mechanism: the summary at the top (the mechanism and the size of its
+// graph) and the reaction-kind checkboxes. The colour key is static and lives in index.html.
+import type { MechanismGraph } from '../core/graph';
+import type { KindSummary } from '../core/mechanism';
 
-export function renderSummary(element: HTMLElement, name: string, graph: MechanismGraph, settings: GraphSettings): void {
+export function renderSummary(element: HTMLElement, name: string, graph: MechanismGraph): void {
   element.replaceChildren(
     html('h1', '', name),
     html('p', 'muted', `${graph.species.length} species · ${graph.reactions.length} reactions · ${graph.edges.length} edges`),
-    html('p', 'muted', `Reaction kinds: ${[...settings.activeKinds].join(', ')}`),
-    html('p', 'muted', `Hidden: ${[...settings.hidden].join(', ')}`),
     html('p', 'muted', `Not drawn: ${graph.omitted.length} reactions with only hidden species`),
   );
+}
+
+/** One checkbox per kind, labelled "J (59)"; hovering shows the first reaction of the kind. */
+export function renderKinds(element: HTMLElement, kinds: KindSummary[], active: Set<string>): void {
+  element.replaceChildren(...kinds.map(({ kind, count, first }) => {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = kind;
+    box.checked = active.has(kind);
+    const label = html('label', '', ` ${kind} (${count})`);
+    label.title = `${first.tag}: ${first.equation}`;
+    label.prepend(box);
+    return label;
+  }));
 }
 
 /** An element with a class and text. Text is set as textContent, never parsed as HTML. */

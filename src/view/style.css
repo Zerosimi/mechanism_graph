@@ -1,30 +1,55 @@
+/* Interface tokens. The graph colours (--colour-start, …) are set from COLOURS in appearance.ts. */
+:root {
+  --text: #1d2125;
+  --muted: #5f6770;
+  --faint: #8a9199;
+  --surface: rgb(255 255 255 / 0.92);
+  --surface-hover: #f1f3f5;
+  --border: #e2e5e9;
+  --border-strong: #cfd4da;
+  --accent: #334155;
+  --link: #245d8f;
+  --error: #a4161a;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 20px rgb(16 24 40 / 0.08);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
   overflow: hidden;
   background: #f7f7f7;
-  color: #1a1a1a;
-  font: 13px system-ui, sans-serif;
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  accent-color: var(--accent);
 }
 
 /* Controls on the top left; colour key and details of the selection on the top right. */
 #panel,
 #key,
 #details {
-  padding: 10px 12px;
-  background: rgb(255 255 255 / 0.93);
-  border: 1px solid #cccccc;
-  border-radius: 6px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
 }
 
 #panel {
   position: fixed;
   top: 12px;
   left: 12px;
-  width: 290px;
+  width: 300px;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 #info {
@@ -38,19 +63,242 @@ body {
   gap: 8px;
 }
 
+#panel h1 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+#panel h2 {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+#panel p {
+  margin: 4px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 5px 0;
+}
+
+.wide {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 3px 0;
+}
+
+/* Form controls */
+input[type='checkbox'],
+input[type='radio'] {
+  margin: 0;
+}
+
+label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input:not([type]),
+input[type='text'],
+textarea,
+select {
+  box-sizing: border-box;
+  padding: 5px 8px;
+  color: var(--text);
+  font: inherit;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+textarea.wide {
+  resize: vertical;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(51 65 85 / 0.15);
+}
+
+button:not(.link) {
+  padding: 3px 12px;
+  color: var(--text);
+  font: inherit;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:not(.link):hover {
+  background: var(--surface-hover);
+}
+
+.row button {
+  margin-left: auto;
+}
+
+.row label {
+  white-space: nowrap;
+}
+
+/* Reaction kinds as small chips. */
+#kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+#kinds label {
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+#kinds label:has(input:checked) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error-text {
+  color: var(--error);
+}
+
+.error-text:empty {
+  display: none;
+}
+
+/* Colour key: a section per element type, each entry a mark, a name and a hint on the right. */
+.key-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+ul + .key-heading {
+  margin-top: 10px;
+}
+
+.key-heading::before,
+.key-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+#key ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#key li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* The mark sits centred in a fixed-width slot, so that all names line up. */
+.swatch,
+.edge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+}
+
+.swatch::before {
+  content: '';
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.swatch.start { --fill: var(--colour-start); --size: 13px; }
+.swatch.end { --fill: var(--colour-end); --size: 13px; }
+.swatch.other { --fill: var(--colour-other); --size: 10px; }
+.swatch.copy { --fill: var(--colour-copy); --size: 8px; }
+.swatch.reaction { --fill: var(--colour-reaction); --size: 5px; }
+
+/* An edge: a line with an arrowhead in the reaction direction. */
+.edge::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  background: var(--fill);
+}
+
+.edge::after {
+  content: '';
+  border-left: 6px solid var(--fill);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.edge.loss { --fill: var(--colour-loss); }
+.edge.production { --fill: var(--colour-production); }
+
+/* Details of the selection */
 #details {
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 #details h2 {
-  margin: 0 0 4px;
-  font-size: 15px;
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 650;
 }
 
 #details h3 {
-  margin: 10px 0 2px;
-  font-size: 13px;
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 #details p {
@@ -72,7 +320,7 @@ body {
   padding: 0;
   border: none;
   background: none;
-  color: #0072b2;
+  color: var(--link);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -83,99 +331,20 @@ body {
 }
 
 .hidden-species {
-  color: #888888;
+  color: var(--faint);
 }
-
-#panel h1 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-#panel h2 {
-  margin: 12px 0 4px;
-  font-size: 13px;
-}
-
-#panel p {
-  margin: 4px 0;
-}
-
-.row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 4px 0;
-}
-
-.wide {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 2px 0;
-}
-
-textarea.wide {
-  font: inherit;
-  resize: vertical;
-}
-
-#kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  margin: 4px 0;
-}
-
-.muted {
-  color: #555555;
-}
-
-.error-text {
-  color: #8b0000;
-}
-
-#key ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-#key li {
-  margin: 3px 0;
-}
-
-/* Colours match COLOURS in appearance.ts. */
-.swatch {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  margin-right: 6px;
-  vertical-align: middle;
-  border-radius: 50%;
-}
-
-.swatch.start { background: #0072b2; }
-.swatch.end { background: #e69f00; }
-.swatch.other { background: #8c8c8c; }
-.swatch.copy { background: #cc79a7; width: 8px; height: 8px; margin: 0 7px 0 1px; }
-.swatch.reaction { background: #555555; width: 6px; height: 6px; margin: 0 8px 0 2px; }
-
-.edge {
-  display: inline-block;
-  width: 14px;
-  height: 3px;
-  margin: 0 4px 0 -1px;
-  vertical-align: middle;
-}
-
-.edge.loss { background: #d55e00; }
-.edge.production { background: #009e73; }
 
 #status {
   position: fixed;
   bottom: 12px;
   right: 12px;
   margin: 0;
-  color: #555555;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 #error {
@@ -186,8 +355,8 @@ textarea.wide {
   margin: 0;
   padding: 10px 12px;
   white-space: pre-wrap;
-  color: #8b0000;
-  background: #fde8e8;
-  border: 1px solid #c00000;
-  border-radius: 6px;
+  color: var(--error);
+  background: #fdecec;
+  border: 1px solid #e5a3a5;
+  border-radius: var(--radius);
 }

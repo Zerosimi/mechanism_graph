@@ -88,7 +88,7 @@ The engine stops 15 s after each start (three-forcegraph's `cooldownTime`). It d
 
 ## Neighbourhoods and hub splitting
 
-- **One step** is species → reaction → species. "Downstream" follows the edges, "upstream" goes against them, and "both" is the union of the two. The depth choices are 1, 2, 3 or all steps.
+- **One step** is species → reaction → species. "Products" (downstream) follows the edges, "precursors" (upstream) goes against them, and "both" is the union of the two. The selection line names the choice as the menu shows it, e.g. "(products, 2 steps)". The depth choices are 1, 2, 3 or all steps.
 - **Clicking a species** selects all of its copies. Clicking a reaction selects that reaction. The selection is kept by name, so it survives a rebuild (e.g. ticking "split hubs").
 - **Hub splitting** replaces each chosen hub by one copy per reaction it takes part in (`splitHubs`). A hub on both sides of a reaction gets one copy with both edges. Copies keep the hub's name and role and have the id `<hub id>@<reaction id>`. A new copy starts at its reaction's position, and every other node keeps its position across a rebuild (see "After a change" above).
 - **Splitting is off at start.** The hub field holds the 4 species (`SUGGESTED_HUB_COUNT`) that take part in the most drawn reactions of the current view (`suggestHubs`); equal counts go by name. For moguntia these are HCHO, CH3O2, CO and C2O3. The next one is CH3CHO with 29.
@@ -102,15 +102,15 @@ The engine stops 15 s after each start (three-forcegraph's `cooldownTime`). It d
 
 | Element | Look |
 | --- | --- |
-| Start species | large blue sphere `#0072b2`, large bold label |
-| End species | large orange sphere `#e69f00`, large bold label |
-| Other species | grey sphere `#8c8c8c` |
-| Copy of a split hub | small pink sphere `#cc79a7` |
-| Reaction | small dark-grey sphere, labelled with its hidden species |
+| Start species | large blue sphere `#2166ac`, large bold label |
+| End species | large crimson sphere `#b2182b`, large bold label |
+| Other species | light-grey sphere `#a8a8a8` |
+| Copy of a split hub | small amber sphere `#e6a817` |
+| Reaction | small dark-grey sphere `#5f5f5f`, labelled with its hidden species |
 | Loss edge (species → reaction) | vermillion `#d55e00` |
-| Production edge (reaction → species) | bluish green `#009e73` |
+| Production edge (reaction → species) | teal `#009988` |
 
-The key in the top-right corner lists these colours; the panel on the top left holds the summary and the controls. The colours come from the Okabe & Ito palette, which stays distinguishable with colour-vision deficiencies. Each edge has an arrowhead halfway along it. With a selection, nodes and edges outside it fade to opacity 0.08.
+The key in the top-right corner lists these colours under a Nodes and an Edges heading, with other species as "Intermediate species"; its split-hub entry shows only while hub copies are drawn. It reads the colours from `COLOURS` as CSS variables, so they live in one place. The panel on the top left holds the summary and the controls. Every pair of colours that must be told apart keeps an OKLab ΔE of at least 8 under simulated deuteranopia, protanopia and tritanopia. Each edge has an arrowhead halfway along it. With a selection, nodes and edges outside it fade to opacity 0.08.
 
 - **Labels:** without a selection, species are labelled with their mechanism name, and the "label every species" switch turns this off. Reactions and hub copies are labelled only when a selection lights them. Lit labels have a fixed size on screen. Start, end and interest species always keep a large bold label, faded outside a selection.
 - **Species of interest:** names typed into the field get the large label, like start and end species. A name that is not a species of the graph shows an error under the field.
@@ -155,7 +155,6 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - **The layout depends on the frame rate.** It is deterministic in the number of ticks, but the engine runs for 15 s of wall-clock time. On a slow machine fewer ticks run, and the layout may not have cooled fully when it stops.
 - After each restyle the engine ticks for another 15 s (workaround 2). This costs CPU but does not move nodes.
 - The build is one 1.8 MB script (three.js and the libraries). Vite warns about the chunk size.
-- The colours are provisional; you plan to rework them.
 - The details panel has no history: to go back, select the previous node again. Hidden species are plain text in it and cannot be opened.
 - The selection line names a reaction by its node id, e.g. `r:R141: 10 species nodes …`.
 - Tested only in Chrome: headless with software WebGL (SwiftShader) in `verification/03-force-view/`, `verification/04-controls/` and `verification/05-details/`, plus your manual checks. Not tested in Safari or Firefox.

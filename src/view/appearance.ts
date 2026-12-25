@@ -3,20 +3,28 @@ import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { ViewNode } from './viewData';
 
 /**
- * Okabe & Ito colours: blue for start and orange for end species, a third for copies of split hubs, two
- * for the edges. Loss edges run species → reaction (vermillion), production edges reaction →
- * species (bluish green); the two differ for colour-blind readers too.
+ * Blue for start and crimson for end species, amber for copies of split hubs, and two colours for
+ * the edges: vermillion for loss (species → reaction) and teal for production (reaction →
+ * species). Other species and reactions are grey. Every pair that must be told apart (the node
+ * colours among each other, the two edge colours, an edge against a node colour) keeps an OKLab
+ * ΔE ≥ 8 under simulated deuteranopia, protanopia and tritanopia (Machado et al. 2009).
+ * The colour key in index.html reads these values as CSS variables (see setKeyColours).
  */
 export const COLOURS = {
-  start: '#0072b2',
-  end: '#e69f00',
-  other: '#8c8c8c',
-  copy: '#cc79a7',
-  reaction: '#555555',
+  start: '#2166ac',
+  end: '#b2182b',
+  other: '#a8a8a8',
+  copy: '#e6a817',
+  reaction: '#5f5f5f',
   loss: '#d55e00',
-  production: '#009e73',
+  production: '#009988',
   background: '#f7f7f7',
 };
+
+/** Publishes COLOURS as CSS variables (`--colour-start`, …) on the page, for the colour key. */
+export function setKeyColours(root: HTMLElement): void {
+  for (const [name, hex] of Object.entries(COLOURS)) root.style.setProperty(`--colour-${name}`, hex);
+}
 
 /** Opacity of nodes, links and labels outside the highlighted neighbourhood. */
 export const FADED = 0.08;

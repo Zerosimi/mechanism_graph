@@ -24,8 +24,8 @@ The app draws the mechanism as a live 3D force layout: species and reactions are
 - **Explore:** click a species or reaction, or type a species name and press Enter. Its neighbourhood lights up (its products, its precursors or both, 1–3 steps or all) and the rest fades. Click the background or press Esc to clear. "Hide the rest" shows only the lit part.
 - **Reaction kinds:** tick the kinds of reaction to draw (by tag prefix: J, R, H, … for moguntia). Each shows its number of reactions; hover for its first reaction. Start and end species are recomputed for the ticked kinds.
 - **Hidden species** are drawn as text on their reactions instead of as nodes. Edit the list and press Enter, clear it to see the whole mechanism, or press Default to get back the `#DEFFIX` species plus OH, HO2, NO, NO2, NO3 and O3.
-- **Details:** the box below the colour key describes the selection. A species shows its formula, name, role and the reactions that lose and produce it; a reaction shows its equation, kind, line in the `.eqn` and rate expression. Click a reaction or species there to select it.
-- **Hover** over a node for its formula, common name and category (from `<stem>.desc.csv`), or a reaction's equation.
+- **Details:** the box below the colour key describes the selection. A species shows its description (formula, name, class, origin, families, SMILES and notes), its role and the reactions that lose and produce it; a reaction shows its equation, kind, line in the `.eqn` and rate expression. Click a reaction or species there to select it.
+- **Hover** over a node for its formula, common name and class (from `<stem>.desc.csv`), or a reaction's equation.
 - **Species of interest** keep a large label, like start and end species.
 - **Split hubs** draws each listed hub as one small copy per reaction, so the few species in most reactions stop pulling everything together. The field is pre-filled with the four species in the most drawn reactions, and follows the kinds and hidden list until you type your own.
 - **Flow** pulls start species to the top and each reaction step further down. **2D** flattens the layout.
@@ -43,4 +43,4 @@ How the view works, and its limitations, are in `docs/graph-view.md`.
 
 ## Input files
 
-A mechanism is a KPP species file `<stem>.spc` and equation file `<stem>.eqn`, plus an optional `<stem>.desc.csv` with the columns `mechanism_name`, `formula`, `common_name` and `category` for the hover texts. `mechanisms/` holds the MOGUNTIA example. How the files are found is in `docs/input-files.md`; the accepted KPP syntax and its limitations are in `docs/mechanism.md`.
+A mechanism is a KPP species file `<stem>.spc` and equation file `<stem>.eqn`, plus an optional species description `<stem>.desc.csv` for the details panel (columns in `docs/input-files.md`). `mechanisms/` holds the MOGUNTIA example. How the files are found is in `docs/input-files.md`; the accepted KPP syntax and its limitations are in `docs/mechanism.md`.

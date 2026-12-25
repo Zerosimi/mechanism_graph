@@ -34,12 +34,27 @@ function speciesDetails(name: string, context: DetailsContext): HTMLElement[] {
   const { loss, production, unticked } = speciesReactions(context.mechanism, name, context.activeKinds);
   return [
     html('h2', '', name),
-    html('p', 'muted', info ? [subscriptDigits(info.formula), info.commonName, info.category].filter(Boolean).join(' · ') : 'no entry in the species dictionary'),
+    ...description(info),
     html('p', '', `${node.role} species`),
     ...reactionList('Lost in', loss, context),
     ...reactionList('Produced in', production, context),
     ...(unticked.length === 0 ? [] : [html('p', 'muted', `Not drawn (unticked kinds): ${unticked.map(([kind, n]) => `${kind} ${n}`).join(', ')}`)]),
   ];
+}
+
+/**
+ * The species description, one line each, empty parts left out: formula and common name; class,
+ * origin and "lumped"; families; SMILES; notes.
+ */
+function description(info: SpeciesInfo | undefined): HTMLElement[] {
+  if (!info) return [html('p', 'muted', 'no entry in the species dictionary')];
+  const lines = [
+    [subscriptDigits(info.formula), info.commonName],
+    [info.chemicalClass, info.origin, info.lumped ? 'lumped' : ''],
+    [info.families.length > 0 ? `families ${info.families.join(', ')}` : ''],
+    [info.smiles ? `SMILES ${info.smiles}` : ''],
+  ].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean);
+  return [...lines.map((line) => html('p', 'muted', line)), ...(info.notes ? [html('p', '', info.notes)] : [])];
 }
 
 /** "Lost in 3 reactions", then one line per reaction: its tag as a link and its equation. */

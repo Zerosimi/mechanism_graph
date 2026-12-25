@@ -8,9 +8,29 @@ Which mechanism the app shows is chosen when it is started: `npm run dev <stem>`
 |---|---|---|
 | `<stem>.spc` | KPP species file, see `docs/mechanism.md` | yes |
 | `<stem>.eqn` | KPP equation file, see `docs/mechanism.md` | yes |
-| `<stem>.desc.csv` | one row per species: `mechanism_name`, `formula`, `common_name`, `category`; other columns are ignored | no |
+| `<stem>.desc.csv` | species description, see below | no |
 
-The description file gives the formula, common name and category shown on hover and in the details panel. Without it every species says "no entry in the species dictionary". With it, a row that names a species the `.spc` does not declare stops with an error (`src/core/speciesDictionary.ts`).
+## The species description
+
+A CSV file (`src/core/speciesDictionary.ts`) with one row per species, written for the details card; the hover text shows formula, common name and class. It does not colour, filter or hide anything. Without the file every species says "no entry in the species dictionary". Species without a row are allowed.
+
+Only `mechanism_name` is required; the other columns may be left out or empty, in any order.
+
+| Column | Content | Example (moguntia) |
+|---|---|---|
+| `mechanism_name` | name in the `.spc` | `C4H9O2` |
+| `common_name` | | `butylperoxy radical` |
+| `formula` | sum formula in Hill order; empty when it means nothing (placeholder compositions) | `C4H9O2` |
+| `class` | chemical class, free text | `peroxy radical` |
+| `origin` | where it comes from, free text | `secondary` |
+| `lumped` | `yes`, `no` or empty: whether it stands for several compounds | `no` |
+| `families` | groups it belongs to, separated by `;` | `ROx` |
+| `smiles` | structure; for a lumped species one representative isomer, said so in the notes | `CCC(C)O[O]` |
+| `notes` | free text | `From C4H10 + OH; …` |
+
+The file stops with an error on an unknown column (so that a misspelt one is not silently ignored), a row with the wrong number of fields, an empty or repeated name, a name that the `.spc` does not declare, and a `lumped` value other than `yes`, `no` or empty.
+
+Moguntia's file uses these classes: inorganic, organosulfur, radionuclide, alkane, alkene, alkyne, aromatic, terpene, carbonyl, alcohol, carboxylic acid, peroxy acid, epoxide, low-volatility organic, peroxy radical, acyl peroxy radical, hydroperoxide, organic nitrate, peroxy nitrate. Its families are NOx, NOy, Ox, HOx and ROx. Its formulas agree with the `.spc` compositions and with its SMILES; `verification/07-description/` checks both.
 
 The `.kpp` file and the `atoms` file the `.spc` includes are not read.
 
@@ -35,4 +55,6 @@ The `.kpp` file and the `atoms` file the `.spc` includes are not read.
 - A `.desc.csv` created while the dev server runs is not picked up until it restarts. Edits to files that were there at the start are.
 - Vite's command-line options cannot be passed: npm takes options such as `--port` for itself (`npm run dev moguntia --port` starts on the default port), and extra words after the stem stop with an error.
 - A malformed `.spc`, `.eqn` or `.desc.csv` is only reported in the browser, not in the terminal, because the parser runs in the app.
+- The app does not compare the description's formula or SMILES with the `.spc`; only the verification scripts do. A new mechanism's description is not checked unless those scripts are run on it.
+- `class`, `origin` and `families` are free text: nothing keeps two mechanisms, or two rows, using the same words.
 - Stems are recognised as paths by a forward slash, so Windows-style `..\models\mcm` would be read as a name in `mechanisms/`. Only tested on macOS.

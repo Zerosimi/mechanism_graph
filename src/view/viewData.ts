@@ -76,7 +76,7 @@ function startPosition(id: string, old: Map<string, ViewNode>, neighbours: Map<s
 function speciesTooltip(name: string, info: SpeciesInfo | undefined, role: string): string {
   if (!info) return `<b>${escape(name)}</b><br>no entry in the species dictionary<br>${role}`;
   const formula = info.formula ? ` · ${escape(subscriptDigits(info.formula))}` : '';
-  return `<b>${escape(name)}</b>${formula}<br>${escape(info.commonName)}<br><i>${escape(info.category)}</i><br>${role}`;
+  return `<b>${escape(name)}</b>${formula}<br>${escape(info.commonName)}<br><i>${escape(info.chemicalClass)}</i><br>${role}`;
 }
 
 /** "C5H8" → "C₅H₈". */

@@ -88,7 +88,7 @@ The engine stops 15 s after each start (three-forcegraph's `cooldownTime`). It d
 
 ## Neighbourhoods and hub splitting
 
-- **One step** is species → reaction → species. "Downstream" follows the edges, "upstream" goes against them, and "both" is the union of the two. The depth choices are 1, 2, 3 or all steps.
+- **One step** is species → reaction → species. "Products" (downstream) follows the edges, "precursors" (upstream) goes against them, and "both" is the union of the two. The selection line names the choice as the menu shows it, e.g. "(products, 2 steps)". The depth choices are 1, 2, 3 or all steps.
 - **Clicking a species** selects all of its copies. Clicking a reaction selects that reaction. The selection is kept by name, so it survives a rebuild (e.g. ticking "split hubs").
 - **Hub splitting** replaces each chosen hub by one copy per reaction it takes part in (`splitHubs`). A hub on both sides of a reaction gets one copy with both edges. Copies keep the hub's name and role and have the id `<hub id>@<reaction id>`. A new copy starts at its reaction's position, and every other node keeps its position across a rebuild (see "After a change" above).
 - **Splitting is off at start.** The hub field holds the 4 species (`SUGGESTED_HUB_COUNT`) that take part in the most drawn reactions of the current view (`suggestHubs`); equal counts go by name. For moguntia these are HCHO, CH3O2, CO and C2O3. The next one is CH3CHO with 29.

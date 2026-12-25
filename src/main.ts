@@ -175,14 +175,15 @@ function updateHighlight(app: App): void {
   const starts = !selected ? [] : selected.kind === 'reaction'
     ? drawn.reactions.filter((r) => r.id === selected.key).map((r) => r.id)
     : drawn.species.filter((s) => s.name === selected.key).map((s) => s.id);
-  const direction = element('direction', HTMLSelectElement).value as Direction;
+  const directionBox = element('direction', HTMLSelectElement);
+  const direction = directionBox.value as Direction;
   const steps = Number(element('depth', HTMLSelectElement).value);
   if (starts.length === 0) app.state.selected = null; // its node is no longer drawn
   const lit = starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
   app.state.highlight = lit;
   element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.'
     : `${selected?.key}: ${[...lit].filter((id) => id.startsWith('s:')).length} species nodes and `
-      + `${[...lit].filter((id) => id.startsWith('r:')).length} reactions lit (${direction}, ${steps === Infinity ? 'all' : steps} steps).`;
+      + `${[...lit].filter((id) => id.startsWith('r:')).length} reactions lit (${directionBox.selectedOptions[0]?.text}, ${steps === Infinity ? 'all' : steps} steps).`;
   renderDetails(element('details', HTMLElement), app.state.selected, {
     mechanism: app.mechanism, base: app.base, activeKinds: app.settings.activeKinds, dictionary: app.dictionary,
     onSelect: (selection) => select(app, selection, nodeOf(app, selection)),

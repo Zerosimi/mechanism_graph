@@ -1,4 +1,4 @@
-# KPP mechanism graph
+# mechanism_graph
 
 This repo should be an interactive visualization tool for the chemical mechanism for KPP based on graph theory. Similar to MEXPLORER (https://doi.org/10.5194/gmd-17-2419-2024) but more simple and the focus being on the interactive exploration of the mechanism.
 
@@ -21,7 +21,7 @@ npm install
 The app draws the mechanism as a live 3D force layout: species and reactions are nodes, and edges run reactant → reaction → product. Loss edges (species → reaction) are vermillion and production edges (reaction → species) green.
 
 - **Move around:** drag to rotate, right-drag or shift-drag to pan, scroll or pinch to zoom. Fit shows the whole graph again.
-- **Explore:** click a species or reaction, or type a species name and press Enter. Its neighbourhood lights up (downstream, upstream or both, 1–3 steps or all) and the rest fades. Click the background or press Esc to clear. "Hide the rest" shows only the lit part.
+- **Explore:** click a species or reaction, or type a species name and press Enter. Its neighbourhood lights up (its products, its precursors or both, 1–3 steps or all) and the rest fades. Click the background or press Esc to clear. "Hide the rest" shows only the lit part.
 - **Reaction kinds:** tick the kinds of reaction to draw (by tag prefix: J, R, H, … for moguntia). Each shows its number of reactions; hover for its first reaction. Start and end species are recomputed for the ticked kinds.
 - **Hidden species** are drawn as text on their reactions instead of as nodes. Edit the list and press Enter, clear it to see the whole mechanism, or press Default to get back the `#DEFFIX` species plus OH, HO2, NO, NO2, NO3 and O3.
 - **Details:** the box below the colour key describes the selection. A species shows its formula, name, role and the reactions that lose and produce it; a reaction shows its equation, kind, line in the `.eqn` and rate expression. Click a reaction or species there to select it.

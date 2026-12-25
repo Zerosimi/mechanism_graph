@@ -7,7 +7,7 @@ export const MECHANISM_DIR = 'mechanisms';
 const VIRTUAL_ID = 'virtual:mechanism';
 
 /**
- * The files of a mechanism stem. A bare name such as `moguntia` means `<dir>/moguntia`; a stem
+ * The files of a mechanism stem. A bare name such as `mech` means `<dir>/mech`; a stem
  * with a slash is a path from the current folder. `<stem>.spc` and `<stem>.eqn` must exist,
  * `<stem>.desc.csv` is optional (`desc` is null without it). Throws with the usage otherwise.
  * The paths are real paths: Vite's watcher reports changes by real path, also through symlinks.
@@ -33,7 +33,7 @@ function usage(dir) {
   return [
     'usage: npm run dev <stem>   or   npm run build <stem>',
     `  <stem> is a name in ${dir}/ or a path without extension. It needs <stem>.spc and <stem>.eqn;`,
-    '  <stem>.desc.csv (formula, common name and category of the species) is optional.',
+    '  <stem>.desc.csv (descriptions of the species) is optional.',
     `  mechanisms in ${dir}/: ${stems.length > 0 ? stems.join(', ') : 'none'}`,
   ].join('\n');
 }

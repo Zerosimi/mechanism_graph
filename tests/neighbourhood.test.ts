@@ -1,5 +1,5 @@
 // Neighbourhoods, flow depth and hub splitting. Expected moguntia counts come from an
-// independent Python computation on verification/01-parser/reference.txt.
+// independent Python computation.
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';

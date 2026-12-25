@@ -1,5 +1,5 @@
 // The reaction lists of the details panel. Expected moguntia values come from an independent
-// Python read of the .eqn file: verification/05-details/reference_details.py.
+// Python read of the .eqn file.
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';

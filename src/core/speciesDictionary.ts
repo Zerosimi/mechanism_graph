@@ -1,5 +1,5 @@
-// Reads a species description file (<stem>.desc.csv): a CSV with one row per species, like
-// mechanisms/moguntia.desc.csv. Only mechanism_name is required; the format is in docs/input-files.md.
+// Reads a species description file (<stem>.desc.csv): a CSV with one row per species.
+// Only mechanism_name is required; the format is in docs/input-files.md.
 import { parseFormula } from './formula';
 import { parseSmiles } from './structure';
 

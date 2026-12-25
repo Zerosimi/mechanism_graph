@@ -1,4 +1,4 @@
-// Expected moguntia counts come from verification/02-graph-view/reference_graph.py.
+// Expected moguntia counts come from an independent Python computation.
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';

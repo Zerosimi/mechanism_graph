@@ -114,7 +114,7 @@ The key in the top-right corner lists these colours under a Nodes and an Edges h
 
 - **Labels:** without a selection, species are labelled with their mechanism name, and the "label every species" switch turns this off. Reactions and hub copies are labelled only when a selection lights them. Lit labels have a fixed size on screen. Start, end and interest species always keep a large bold label, faded outside a selection.
 - **Species of interest:** names typed into the field get the large label, like start and end species. A name that is not a species of the graph shows an error under the field.
-- **Hover** shows the name, the formula with subscript digits, the common name, the category and the role, all from `species_dictionary.csv`. A reaction shows its tag and equation.
+- **Hover** shows the name, the formula with subscript digits, the common name, the category and the role, all from `<stem>.desc.csv`. A reaction shows its tag and equation.
 - **Mouse:** drag to rotate, right-drag or shift-drag to pan, scroll to zoom. Click a node to select it; the camera flies to it, 400 graph units away. Click the background or press Esc to clear.
 - **Hide the rest** shows only the lit nodes.
 - **Particles** run along the lit edges in the reaction direction.
@@ -124,7 +124,7 @@ The key in the top-right corner lists these colours under a Nodes and an Edges h
 The box below the colour key describes the selection. It follows every way of selecting (a click on a node, the search, a link in the box) and disappears with the selection: Esc, a click on the background, or the node being hidden.
 
 - **Species:**
-  - its name; then formula, common name and category from `species_dictionary.csv` (or "no entry in the species dictionary"); then its role
+  - its name; then formula, common name and category from `<stem>.desc.csv` (or "no entry in the species dictionary"); then its role
   - "Lost in" and "Produced in": the reactions of the ticked kinds with the species on that side, in file order (`speciesReactions`). Each shows its tag as a link and its equation as written in the `.eqn`. A species on both sides of a reaction is in both lists, as it has both edges.
   - a last line that counts its reactions of unticked kinds, by kind, e.g. "Not drawn (unticked kinds): E 1, TI 1, TO 1" for ISOP
   - With hubs split, the details are the same, because selection goes by name. A link to a split hub flies to its first copy.
@@ -144,7 +144,7 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 
 ## Known limitations
 
-- Moguntia and `species_dictionary.csv` are compiled into the app. To show another mechanism, change the three `?raw` imports in `src/main.ts`.
+- The mechanism is chosen at start-up (`npm run dev <stem>`, see `docs/input-files.md`) and cannot be changed in the browser.
 - The kinds and the hidden list are not kept across a page reload.
 - Each ticked or unticked kind rebuilds the graph and restarts the layout, so the camera fits again about 15 s later.
 - With D, E, TI and TO ticked, every species carries a fan of reactions that link it only to a hidden placeholder, which crowds the picture.

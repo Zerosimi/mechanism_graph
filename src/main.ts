@@ -1,8 +1,6 @@
 // Entry point: reads the mechanism, builds the graph and wires the panel in index.html to the
-// graph view. The mechanism is compiled in; choosing other files in the browser comes later.
-import eqnText from '../mechanisms/moguntia.eqn?raw';
-import spcText from '../mechanisms/moguntia.spc?raw';
-import dictionaryText from '../mechanisms/species_dictionary.csv?raw';
+// graph view. The mechanism is the one named on the command line (`npm run dev <stem>`).
+import { descText, eqnText, name as mechanismName, spcText } from 'virtual:mechanism';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
 import { buildGraph, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
@@ -16,8 +14,6 @@ import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
 import { toViewData, type ViewNode } from './view/viewData';
 import './view/style.css';
-
-const MECHANISM_NAME = 'moguntia';
 
 interface AppState extends ViewState {
   /** The graph on screen: the base graph with the chosen hubs split. */
@@ -43,7 +39,7 @@ interface App {
 
 function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
-  const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
+  const dictionary = descText === null ? new Map<string, SpeciesInfo>() : parseSpeciesDictionary(descText, new Set(mechanism.species.keys()));
   setKeyColours(document.documentElement);
   renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), new Set(DEFAULT_ACTIVE_KINDS));
   fillDefaultHidden(mechanism);
@@ -105,7 +101,7 @@ function applySettings(app: App): void {
     return;
   }
   app.depth = flowDepth(app.base);
-  renderSummary(element('summary', HTMLElement), MECHANISM_NAME, app.base);
+  renderSummary(element('summary', HTMLElement), mechanismName, app.base);
   const suggestion = suggestHubs(app.base, SUGGESTED_HUB_COUNT).join(', ');
   if (input('hubs').value === app.suggested) input('hubs').value = suggestion;
   app.suggested = suggestion;

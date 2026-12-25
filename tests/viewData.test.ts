@@ -1,7 +1,7 @@
 // Conversion of the drawn graph into 3d-force-graph data. The moguntia counts are those of
 // tests/neighbourhood.test.ts (89 species, 262 reactions, 734 edges; 197 copies for 4 hubs).
 import { describe, expect, it } from 'vitest';
-import dictionaryText from '../mechanisms/species_dictionary.csv?raw';
+import dictionaryText from '../mechanisms/moguntia.desc.csv?raw';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';

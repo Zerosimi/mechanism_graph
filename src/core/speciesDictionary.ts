@@ -1,5 +1,5 @@
 // Reads a species description file: a CSV with one row per mechanism species, like
-// mechanisms/species_dictionary.csv. Columns other than the four below are ignored.
+// mechanisms/moguntia.desc.csv. Columns other than the four below are ignored.
 
 export interface SpeciesInfo {
   /** Sum formula, e.g. C5H8; may be empty (lumped or unknown species). */

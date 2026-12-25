@@ -1,6 +1,6 @@
 // The moguntia numbers were counted independently with Python's csv module.
 import { describe, expect, it } from 'vitest';
-import dictionaryText from '../mechanisms/species_dictionary.csv?raw';
+import dictionaryText from '../mechanisms/moguntia.desc.csv?raw';
 import eqnText from '../mechanisms/moguntia.eqn?raw';
 import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';

@@ -78,7 +78,7 @@ describe('tooltips', () => {
     buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;', '<R1> A = B : k;'),
     { activeKinds: new Set(['R']), hidden: new Set() },
   );
-  const info = new Map([['A', { formula: 'C5H8', commonName: 'a <b> & c', category: 'VOC' }]]);
+  const info = new Map([['A', { formula: 'C5H8', commonName: 'a <b> & c', chemicalClass: 'VOC', origin: '', lumped: null, families: [], smiles: '', notes: '' }]]);
   const nodes = toViewData(graph, new Map(), new Map(), info, []).nodes;
 
   it('shows the dictionary entry with subscript digits, escaping HTML', () => {

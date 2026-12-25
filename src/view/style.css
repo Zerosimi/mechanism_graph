@@ -303,6 +303,7 @@ ul + .key-heading {
 
 #details p {
   margin: 4px 0;
+  overflow-wrap: anywhere; /* long SMILES */
 }
 
 #details ul {

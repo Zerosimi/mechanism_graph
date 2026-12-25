@@ -8,8 +8,9 @@ import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { parseCsv, parseSpeciesDictionary } from '../src/core/speciesDictionary';
 
-const HEADER = 'mechanism_name,formula,common_name,category,notes';
+const HEADER = 'mechanism_name,common_name,formula,class,origin,lumped,families,smiles,notes';
 const DECLARED = new Set(['ISOP', 'MVK']);
+const EMPTY = { formula: '', commonName: '', chemicalClass: '', origin: '', lumped: null, families: [], smiles: '', notes: '' };
 
 describe('parseCsv', () => {
   it('reads quoted fields with commas, doubled quotes and line breaks, and \\r\\n line ends', () => {
@@ -22,20 +23,28 @@ describe('parseCsv', () => {
 });
 
 describe('parseSpeciesDictionary', () => {
-  it('maps names to formula, common name and category, ignoring other columns', () => {
-    const map = parseSpeciesDictionary(`${HEADER}\nISOP,C5H8,isoprene,"VOC (biogenic)",emitted\nMVK,,methyl vinyl ketone,VOC,\n`, DECLARED);
+  it('reads every column: lumped as yes, no or empty, families split at semicolons', () => {
+    const map = parseSpeciesDictionary(`${HEADER}\nISOP,isoprene,C5H8,alkene,biogenic,no,"a; b;",CC(=C)C=C,"emitted, mostly"\nMVK,,,,,yes,,,\n`, DECLARED);
     expect([...map]).toEqual([
-      ['ISOP', { formula: 'C5H8', commonName: 'isoprene', category: 'VOC (biogenic)' }],
-      ['MVK', { formula: '', commonName: 'methyl vinyl ketone', category: 'VOC' }],
+      ['ISOP', { formula: 'C5H8', commonName: 'isoprene', chemicalClass: 'alkene', origin: 'biogenic', lumped: false, families: ['a', 'b'], smiles: 'CC(=C)C=C', notes: 'emitted, mostly' }],
+      ['MVK', { ...EMPTY, lumped: true }],
     ]);
   });
 
-  it('throws on a missing column, a ragged row, a repeated or empty name, and an undeclared species', () => {
-    expect(() => parseSpeciesDictionary('mechanism_name,formula,category\nISOP,C5H8,VOC', DECLARED)).toThrow("no column 'common_name'");
-    expect(() => parseSpeciesDictionary(`${HEADER}\nISOP,C5H8,isoprene,VOC`, DECLARED)).toThrow('row 2: 4 fields, the header has 5');
-    expect(() => parseSpeciesDictionary(`${HEADER}\nISOP,C5H8,a,b,\nISOP,C5H8,a,b,`, DECLARED)).toThrow('row 3: ISOP appears twice');
-    expect(() => parseSpeciesDictionary(`${HEADER}\n ,C5H8,a,b,`, DECLARED)).toThrow('row 2: empty mechanism_name');
-    expect(() => parseSpeciesDictionary(`${HEADER}\nXX,C,a,b,`, DECLARED)).toThrow('row 2: XX is not a species of the mechanism');
+  it('needs only mechanism_name, in any column order', () => {
+    expect([...parseSpeciesDictionary('notes,mechanism_name\nhello,ISOP\n', DECLARED)]).toEqual([['ISOP', { ...EMPTY, notes: 'hello' }]]);
+  });
+
+  it('throws on a missing name column, an unknown column, a ragged row, a repeated or empty name, an undeclared species, a bad lumped value, and an unreadable formula or SMILES', () => {
+    expect(() => parseSpeciesDictionary('formula\nC5H8', DECLARED)).toThrow("no column 'mechanism_name'");
+    expect(() => parseSpeciesDictionary('mechanism_name,category\nISOP,VOC', DECLARED)).toThrow("unknown column 'category'; known are mechanism_name, common_name, formula");
+    expect(() => parseSpeciesDictionary(`${HEADER}\nISOP,isoprene`, DECLARED)).toThrow('row 2: 2 fields, the header has 9');
+    expect(() => parseSpeciesDictionary('mechanism_name\nISOP\nISOP', DECLARED)).toThrow('row 3: ISOP appears twice');
+    expect(() => parseSpeciesDictionary('mechanism_name,notes\n ,x', DECLARED)).toThrow('row 2: empty mechanism_name');
+    expect(() => parseSpeciesDictionary('mechanism_name\nXX', DECLARED)).toThrow('row 2: XX is not a species of the mechanism');
+    expect(() => parseSpeciesDictionary('mechanism_name,lumped\nISOP,Yes', DECLARED)).toThrow("row 2: lumped is 'Yes', expected yes, no or empty");
+    expect(() => parseSpeciesDictionary('mechanism_name,formula\nISOP,c5h8', DECLARED)).toThrow("row 2: formula 'c5h8': cannot read it");
+    expect(() => parseSpeciesDictionary('mechanism_name,smiles\nISOP,CC(=C', DECLARED)).toThrow("row 2: SMILES 'CC(=C': unclosed branch or ring");
   });
 });
 
@@ -43,11 +52,22 @@ describe('moguntia species dictionary', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const map = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
 
-  it('has 96 entries, 4 of them without a formula', () => {
+  it('has 96 entries, 4 of them without a formula, all saying whether they are lumped', () => {
     expect(map.size).toBe(96);
     expect([...map].filter(([, info]) => info.formula === '').map(([name]) => name).sort()).toEqual(['MACRNO3', 'MVKNO3', 'PB210', 'RN222']);
-    expect(map.get('C2O3')).toEqual({ formula: 'C2H3O3', commonName: 'acetylperoxy radical (CH3C(O)O2)', category: 'acyl peroxy radical' });
-    expect(map.get('TERP')).toEqual({ formula: 'C10H16', commonName: 'monoterpenes (lumped surrogate)', category: 'VOC (biogenic, lumped surrogate)' });
+    expect([...map].filter(([, info]) => info.lumped === null)).toEqual([]);
+    expect(map.get('PRV')).toEqual({
+      formula: 'C3H4O3', commonName: 'pyruvic acid', chemicalClass: 'carboxylic acid', origin: 'secondary', lumped: false, families: [], smiles: 'CC(=O)C(=O)O',
+      notes: 'From MVK and terpene ozonolysis; photolysis gives mainly CH3CHO and CO2',
+    });
+    expect(map.get('NO2')?.families).toEqual(['NOx', 'NOy', 'Ox']);
+  });
+
+  it('uses a short list of classes', () => {
+    expect(new Set([...map.values()].map((info) => info.chemicalClass))).toEqual(new Set([
+      'inorganic', 'organosulfur', 'radionuclide', 'alkane', 'alkene', 'alkyne', 'aromatic', 'terpene', 'carbonyl', 'alcohol', 'carboxylic acid',
+      'peroxy acid', 'epoxide', 'low-volatility organic', 'peroxy radical', 'acyl peroxy radical', 'hydroperoxide', 'organic nitrate', 'peroxy nitrate',
+    ]));
   });
 
   it('describes every species of the default view', () => {

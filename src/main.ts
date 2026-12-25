@@ -10,6 +10,7 @@ import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
 import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictionary';
 import { splitHubs, suggestHubs, type SplitGraph } from './core/split';
 import type { Mechanism } from './core/types';
+import { setKeyColours } from './view/appearance';
 import { renderDetails, type Selection } from './view/details';
 import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
@@ -43,6 +44,7 @@ interface App {
 function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
   const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
+  setKeyColours(document.documentElement);
   renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), new Set(DEFAULT_ACTIVE_KINDS));
   fillDefaultHidden(mechanism);
 
@@ -130,6 +132,7 @@ function rebuild(app: App): void {
     element('hub-error', HTMLElement).textContent = message(error);
   }
   const { drawn } = app.state;
+  element('key-copy', HTMLElement).hidden = drawn.copyOf.size === 0;
   app.view.show(toViewData(drawn, drawn.copyOf, app.depth, app.dictionary, app.view.nodes()));
   updateHighlight(app);
 }

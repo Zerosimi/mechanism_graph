@@ -58,14 +58,18 @@
     </aside>
     <div id="info">
       <aside id="key" aria-label="Colour key">
+        <h3 class="key-heading">Nodes</h3>
         <ul>
-          <li><span class="swatch start"></span>start species</li>
-          <li><span class="swatch end"></span>end species</li>
-          <li><span class="swatch other"></span>other species</li>
-          <li><span class="swatch copy"></span>copy of a split hub (one per reaction)</li>
-          <li><span class="swatch reaction"></span>reaction</li>
-          <li><span class="edge loss"></span>loss: species → reaction</li>
-          <li><span class="edge production"></span>production: reaction → species</li>
+          <li><span class="swatch start"></span>Start species<span class="hint">only consumed</span></li>
+          <li><span class="swatch end"></span>End species<span class="hint">only produced</span></li>
+          <li><span class="swatch other"></span>Intermediate species</li>
+          <li id="key-copy" hidden><span class="swatch copy"></span>Split hub<span class="hint">one copy per reaction</span></li>
+          <li><span class="swatch reaction"></span>Reaction</li>
+        </ul>
+        <h3 class="key-heading">Edges</h3>
+        <ul>
+          <li><span class="edge loss"></span>Loss<span class="hint">species → reaction</span></li>
+          <li><span class="edge production"></span>Production<span class="hint">reaction → species</span></li>
         </ul>
       </aside>
       <aside id="details" aria-label="Details of the selection" hidden></aside>

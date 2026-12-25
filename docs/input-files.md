@@ -1,74 +1,80 @@
-# Stage 6: choosing the mechanism
+# Input files
 
-Which mechanism the app shows is chosen when it is started: `npm run dev <stem>` serves it and `npm run build <stem>` builds it into `dist/`. There is no default; without a stem both stop with the usage.
-
-## Input files
+The mechanism is chosen when the app is started: `npm run dev <stem>` serves it and `npm run build <stem>` builds it into `dist/`. There is no default; without a stem both stop with the usage.
 
 | File | Content | Required |
 |---|---|---|
-| `<stem>.spc` | KPP species file, see `docs/mechanism.md` | yes |
-| `<stem>.eqn` | KPP equation file, see `docs/mechanism.md` | yes |
-| `<stem>.desc.csv` | species description, see below | no |
+| `<stem>.spc` | KPP species file, see [mechanism.md](mechanism.md) | yes |
+| `<stem>.eqn` | KPP equation file, see [mechanism.md](mechanism.md) | yes |
+| `<stem>.desc.csv` | species descriptions, see below | no |
 
-## The species description
+No other file is read, including the `.kpp` file and files that the `.spc` includes.
 
-A CSV file (`src/core/speciesDictionary.ts`) with one row per species, written for the details card; the hover text shows formula, common name and class. It does not colour, filter or hide anything. Without the file every species says "no entry in the species dictionary". Species without a row are allowed.
+`mechanisms/example.*` is a small example with all three files. Its chemistry is simplified and its rates are only names, so it is for testing and showing the app, not for simulations. Git ignores every other file in `mechanisms/`.
 
-Only `mechanism_name` is required; the other columns may be left out or empty, in any order.
+## The stem
 
-| Column | Content | Example (moguntia) |
+- A bare name `<stem>` means `mechanisms/<stem>`.
+- A stem with a slash is a path from the repository root: `../models/mech` reads `../models/mech.spc` and so on. This opens a mechanism outside the repository without copying it.
+- The name at the top of the panel is the last part of the stem.
+- A missing `.spc` or `.eqn` stops before the server starts. The message names the paths that were looked for and lists the stems in `mechanisms/` that have both files.
+
+## Species descriptions
+
+A CSV file with a header and one row per species, read by `src/core/speciesDictionary.ts`. The details panel shows all of it; the hover text shows the formula, common name and class. It does not colour, filter or hide anything. A species without a row, or a mechanism without the file, shows "no entry in the species dictionary".
+
+Only `mechanism_name` is required. The other columns may be left out or empty, and the order is free.
+
+| Column | Content | Example |
 |---|---|---|
-| `mechanism_name` | name in the `.spc` | `C4H9O2` |
-| `common_name` | | `butylperoxy radical` |
-| `formula` | sum formula in Hill order; empty when it means nothing (placeholder compositions) | `C4H9O2` |
+| `mechanism_name` | name in the `.spc` | `CH3O2` |
+| `common_name` | free text | `methylperoxy radical` |
+| `formula` | sum formula; leave empty if it means nothing | `CH3O2` |
 | `class` | chemical class, free text | `peroxy radical` |
 | `origin` | where it comes from, free text | `secondary` |
 | `lumped` | `yes`, `no` or empty: whether it stands for several compounds | `no` |
 | `families` | groups it belongs to, separated by `;` | `ROx` |
-| `smiles` | structure; for a lumped species one representative isomer, said so in the notes | `CCC(C)O[O]` |
-| `notes` | free text | `From C4H10 + OH; …` |
+| `smiles` | structure; for a lumped species a representative one | `CO[O]` |
+| `notes` | free text | `From CH4 + OH` |
 
-The file stops with an error on an unknown column (so that a misspelt one is not silently ignored), a row with the wrong number of fields, an empty or repeated name, a name that the `.spc` does not declare, and a `lumped` value other than `yes`, `no` or empty.
+Fields are separated by commas. A field that contains a comma, a line break or a double quote goes in double quotes, with inner quotes doubled.
 
-The file also stops on a formula it cannot read (`src/core/formula.ts`: element symbols with counts, from H, C, N, O, F, P, S, Cl, Br, I) and on a SMILES it cannot read (`src/core/structure.ts`: the organic subset, bracket atoms with isotope, hydrogen count and charge, bonds, branches, ring closures, aromatic atoms).
+The app stops with an error on:
+
+- an unknown column, so that a misspelt one is not silently ignored
+- a row with the wrong number of fields
+- an empty or repeated name, or one that the `.spc` does not declare
+- a `lumped` value other than `yes`, `no` or empty
+- a formula it cannot read. It accepts element symbols with counts, from H, C, N, O, F, P, S, Cl, Br and I (`src/core/formula.ts`)
+- a SMILES it cannot read. It accepts the organic subset, bracket atoms with isotope, hydrogen count and charge, bonds, branches, ring closures and aromatic atoms (`src/core/structure.ts`)
 
 ### Derived quantities
 
-The card shows a line computed from the formula and the SMILES, e.g. `89.11 g/mol · 4 C · O:C 0.50 · OSc −2.00` for C4H9O2:
+The details panel shows a line computed from the formula and the SMILES, e.g. `47.03 g/mol · 1 C · O:C 2.00 · OSc −2.00` for CH3O2:
 
-- **molar mass** from the formula, with the IUPAC abridged standard atomic weights 2021 (H 1.008, C 12.011, N 14.007, O 15.999, S 32.06, …);
-- **carbon number** and **O:C** (atom ratio) from the formula, only for species with carbon;
-- **average carbon oxidation state** (OSc, Kroll et al., 2011) from the SMILES only. Each carbon counts +1 per bond order to a more electronegative atom (N, O, S, halogens), −1 per hydrogen and per bond to a less electronegative atom, plus its formal charge; OSc is the mean over the carbons. The usual estimate from the formula, 2 O/C − H/C, assumes every O at −2: in moguntia it is wrong for 38 of the 66 carbon species with a SMILES (peroxy radicals, hydroperoxides, nitrates, PAN, organosulfur), e.g. +1 instead of −2 for CH3O2. So species without a SMILES (the lumped TERP, ELVOC, SVOC, IEPOXO2, TERO2, AROO2, ISOPNO3) show no OSc.
+- **Molar mass** from the formula, with the IUPAC abridged standard atomic weights 2021.
+- **Carbon number** and **O:C** (atom ratio) from the formula, only for species with carbon.
+- **Average carbon oxidation state** (OSc, Kroll et al., 2011, *Nat. Chem.* 3, 133) from the SMILES. Each carbon counts +1 per bond order to a more electronegative atom (N, O, S, halogens), −1 per hydrogen and per bond order to a less electronegative atom, plus its formal charge. OSc is the mean over the carbons.
 
-A part is left out when its input is missing; a species with neither formula nor carbon in its SMILES gets no line.
+OSc is not estimated from the formula. The usual estimate, 2 O/C − H/C, assumes every O at −2, which is wrong for peroxides, nitrates and organosulfur compounds: for CH3O2 it gives +1 instead of −2.
 
-Moguntia's file uses these classes: inorganic, organosulfur, radionuclide, alkane, alkene, alkyne, aromatic, terpene, carbonyl, alcohol, carboxylic acid, peroxy acid, epoxide, low-volatility organic, peroxy radical, acyl peroxy radical, hydroperoxide, organic nitrate, peroxy nitrate. Its families are NOx, NOy, Ox, HOx and ROx. Its formulas agree with the `.spc` compositions and with its SMILES; `verification/07-description/` checks both.
-
-The `.kpp` file and the `atoms` file the `.spc` includes are not read.
-
-## The stem
-
-- A bare name such as `moguntia` means `mechanisms/moguntia`.
-- A stem with a slash is a path from the repository root, e.g. `../models/mcm/mcm` reads `../models/mcm/mcm.spc` and so on. This opens a mechanism outside the repository without copying it.
-- The name shown at the top of the panel is the last part of the stem.
-- A missing `.spc` or `.eqn` stops before the server starts. The message names the paths that were looked for and lists the stems in `mechanisms/` that have both files.
+A part is left out when its input is missing.
 
 ## How the files reach the app
 
-- `scripts/vite.mjs` reads the command (`dev` or `build`) and the stem, and runs Vite through its JavaScript API with the plugin from `scripts/mechanismFiles.mjs`. It is a script rather than `vite` itself because npm passes the stem on as an argument, and `vite moguntia` would serve a folder called `moguntia`.
+- `scripts/vite.mjs` reads the command (`dev` or `build`) and the stem, and runs Vite through its JavaScript API with the plugin from `scripts/mechanismFiles.mjs`. It is a script because `vite <stem>` would serve a folder of that name.
 - The plugin provides the module `virtual:mechanism` with `name`, `spcText`, `eqnText` and `descText` (null without a `.desc.csv`). `src/mechanism.d.ts` types it, and `src/main.ts` imports it.
-- The plugin reads the files with Node, so they may lie outside the repository.
-- In `npm run dev`, editing one of the files reloads the page with the new content, or with the error if the edit broke the file. The plugin registers the files with Vite by real path, because the watcher reports changes by real path, so this also works through symlinked folders.
-- The tests do not use the plugin: they import moguntia's files directly with `?raw`.
+- In `npm run dev`, editing one of the files reloads the page with the new content, or with the error if the edit broke the file. The files are registered by their real path, so this also works through symlinked folders.
 
 ## Known limitations
 
-- One mechanism per server or build. Showing another means restarting with another stem; there is no file picker in the browser.
-- A `.desc.csv` created while the dev server runs is not picked up until it restarts. Edits to files that were there at the start are.
-- Vite's command-line options cannot be passed: npm takes options such as `--port` for itself (`npm run dev moguntia --port` starts on the default port), and extra words after the stem stop with an error.
-- A malformed `.spc`, `.eqn` or `.desc.csv` is only reported in the browser, not in the terminal, because the parser runs in the app.
-- The app does not compare the description's formula or SMILES with the `.spc`; only the verification scripts do. A new mechanism's description is not checked unless those scripts are run on it.
-- `class`, `origin` and `families` are free text: nothing keeps two mechanisms, or two rows, using the same words.
-- The app does not check that the formula and the SMILES of a row agree. The molar mass comes from one and OSc from the other, so a disagreement would show both without warning (`verification/07-description/smiles_formula.py` checks it).
-- OSc is exact for the structure given. For a lumped species with a representative SMILES (e.g. ISOPO2, HYPO2) it is the value of that isomer.
-- Stems are recognised as paths by a forward slash, so Windows-style `..\models\mcm` would be read as a name in `mechanisms/`. Only tested on macOS.
+- One mechanism per server or build. Showing another means restarting with another stem.
+- A `.desc.csv` created while the dev server runs is not picked up until it restarts.
+- Vite's command-line options, such as `--port`, cannot be passed.
+- The build uses absolute paths (`/assets/…`), so `dist/` must be served from the root of a site.
+- A malformed file is reported in the browser, not in the terminal, because the parser runs in the app.
+- The app does not check that the formula and the SMILES of a species agree with each other or with the composition in the `.spc`.
+- For a lumped species with a representative SMILES, OSc is the value of that structure.
+- For a carbon bonded to an aromatic nitrogen, OSc can be wrong if the ring is written with lowercase aromatic atoms, as in pyridine (`c1ccncc1`). Written with explicit double bonds (`C1=CC=NC=C1`), it is right.
+- A bond symbol with no atom after it (`CC=`) is ignored instead of being reported.
+- A stem is recognised as a path by a forward slash, so a Windows-style path with backslashes is read as a name in `mechanisms/`. Tested only on macOS.

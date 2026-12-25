@@ -4,15 +4,15 @@
 import type { ViewNode } from './viewData';
 
 /**
- * Vertical distance in graph units between two reaction steps under the flow pull. In moguntia,
- * most nodes lie 0.5 to 2.5 steps below a start species (5.5 at most), so rows need wide spacing.
+ * Vertical distance in graph units between two reaction steps under the flow pull. Most
+ * nodes lie only a few steps below a start species, so rows need wide spacing.
  */
 export const FLOW_STEP = 100;
 /** Strength of the flow pull; d3's forceY uses 0.1 by default. */
 export const FLOW_STRENGTH = 0.3;
 /**
- * Pull of every node towards the centre, per graph unit of distance. It keeps the small
- * disconnected chains (O/O1D, NH3, RN222 …) from drifting off, which would shrink the fitted view.
+ * Pull of every node towards the centre, per graph unit of distance. It keeps small
+ * disconnected chains from drifting off, which would shrink the fitted view.
  */
 export const GRAVITY = 0.05;
 

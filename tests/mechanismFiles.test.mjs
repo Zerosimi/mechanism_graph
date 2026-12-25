@@ -13,11 +13,11 @@ afterAll(() => rmSync(dir, { recursive: true }));
 
 describe('findMechanism', () => {
   it('finds a bare stem in mechanisms/', () => {
-    expect(findMechanism('moguntia')).toEqual({
-      name: 'moguntia',
-      spc: resolve('mechanisms/moguntia.spc'),
-      eqn: resolve('mechanisms/moguntia.eqn'),
-      desc: resolve('mechanisms/moguntia.desc.csv'),
+    expect(findMechanism('example')).toEqual({
+      name: 'example',
+      spc: resolve('mechanisms/example.spc'),
+      eqn: resolve('mechanisms/example.eqn'),
+      desc: resolve('mechanisms/example.desc.csv'),
     });
   });
 
@@ -25,7 +25,7 @@ describe('findMechanism', () => {
     const real = realpathSync(dir);
     expect(findMechanism(`${dir}/b`)).toEqual({ name: 'b', spc: join(real, 'b.spc'), eqn: join(real, 'b.eqn'), desc: null });
     expect(findMechanism('a', dir).desc).toBe(join(real, 'a.desc.csv'));
-    expect(findMechanism('mechanisms/moguntia', dir).spc).toBe(resolve('mechanisms/moguntia.spc'));
+    expect(findMechanism('mechanisms/example', dir).spc).toBe(resolve('mechanisms/example.spc'));
   });
 
   it('returns real paths through a symlinked folder', () => {
@@ -35,7 +35,7 @@ describe('findMechanism', () => {
 
   it('stops without a stem and lists the mechanisms there are', () => {
     expect(() => findMechanism(undefined, dir)).toThrow(/^usage: .*\n[^]*mechanisms in .*: a, b$/);
-    expect(() => findMechanism('')).toThrow(/mechanisms in mechanisms\/: moguntia$/);
+    expect(() => findMechanism('')).toThrow(/mechanisms in mechanisms\/: .*\bexample\b/);
   });
 
   it('names each required file that is missing', () => {

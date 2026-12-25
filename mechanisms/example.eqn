@@ -1,0 +1,56 @@
+#EQUATIONS {Example: simplified oxidation of methane, ethane and SO2}
+
+// A small mechanism for testing and showing the app, not for simulations: the chemistry is
+// simplified and the rates are only names. Braces hold species that are left out of a reaction.
+
+// Photolysis
+<J001> O3 + hv = O1D {+ O2} : J_O3 ;
+<J002> NO2 + hv = NO + O : J_NO2 ;
+<J003> H2O2 + hv = 2 OH : J_H2O2 ;
+<J004a> HCHO + hv {+ 2 O2} = CO + 2 HO2 : J_HCHO_a ;
+<J004b> HCHO + hv = CO + H2 : J_HCHO_b ;
+<J005> CH3OOH + hv {+ O2} = HCHO + OH + HO2 : J_CH3OOH ;
+<J006> CH3CHO + hv {+ 2 O2} = CH3O2 + CO + HO2 : J_CH3CHO ;
+
+// Inorganic reactions
+<R001> O1D + M = O + M : K_O1D_M ;
+<R002> O1D + H2O = 2 OH : K_O1D_H2O ;
+<R003> O + O2 + M = O3 + M : K_O_O2 ;
+<R004> NO + O3 = NO2 {+ O2} : K_NO_O3 ;
+<R005> NO + HO2 = NO2 + OH : K_NO_HO2 ;
+<R006> NO2 + O3 = NO3 {+ O2} : K_NO2_O3 ;
+<R007> NO2 + NO3 {+ M} = N2O5 {+ M} : K_NO2_NO3 ;
+<R008> N2O5 {+ M} = NO2 + NO3 {+ M} : K_N2O5 ;
+<R009> NO2 + OH {+ M} = HNO3 {+ M} : K_NO2_OH ;
+<R010> HO2 + HO2 = H2O2 {+ O2} : K_HO2_HO2 ;
+<R011> H2O2 + OH = HO2 {+ H2O} : K_H2O2_OH ;
+<R012> CO + OH {+ O2} = CO2 + HO2 : K_CO_OH ;
+<R013> SO2 + OH {+ O2 + H2O} = H2SO4 + HO2 : K_SO2_OH ;
+
+// Methane
+<R101> CH4 + OH {+ O2} = CH3O2 {+ H2O} : K_CH4_OH ;
+<R102> CH3O2 + NO {+ O2} = HCHO + HO2 + NO2 : K_CH3O2_NO ;
+<R103> CH3O2 + HO2 = CH3OOH {+ O2} : K_CH3O2_HO2 ;
+<R104> CH3OOH + OH = 0.6 CH3O2 + 0.4 HCHO + 0.4 OH {+ H2O} : K_CH3OOH_OH ;
+<R105> HCHO + OH {+ O2} = CO + HO2 {+ H2O} : K_HCHO_OH ;
+
+// Ethane
+<R201> C2H6 + OH {+ O2} = C2H5O2 {+ H2O} : K_C2H6_OH ;
+<R202> C2H5O2 + NO {+ O2} = CH3CHO + HO2 + NO2 : K_C2H5O2_NO ;
+<R203> CH3CHO + OH {+ O2} = CH3CO3 {+ H2O} : K_CH3CHO_OH ;
+<R204> CH3CO3 + NO {+ O2} = CH3O2 + CO2 + NO2 : K_CH3CO3_NO ;
+<R205> CH3CO3 + NO2 {+ M} = PAN {+ M} : K_CH3CO3_NO2 ;
+<R206> PAN {+ M} = CH3CO3 + NO2 {+ M} : K_PAN ;
+
+// Heterogeneous
+<H001> N2O5 {+ H2O} = 2 HNO3 : K_N2O5_het ;
+
+// Emission and deposition, not drawn at the start
+<E001> EMISSION = CH4 : E_CH4 ;
+<E002> EMISSION = C2H6 : E_C2H6 ;
+<E003> EMISSION = CO : E_CO ;
+<E004> EMISSION = NO : E_NO ;
+<E005> EMISSION = SO2 : E_SO2 ;
+<D001> HNO3 = DEPOSITION : D_HNO3 ;
+<D002> H2SO4 = DEPOSITION : D_H2SO4 ;
+<D003> O3 = DEPOSITION : D_O3 ;

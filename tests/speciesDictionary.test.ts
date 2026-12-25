@@ -1,12 +1,10 @@
 // The moguntia numbers were counted independently with Python's csv module.
 import { describe, expect, it } from 'vitest';
-import dictionaryText from '../mechanisms/moguntia.desc.csv?raw';
-import eqnText from '../mechanisms/moguntia.eqn?raw';
-import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { parseCsv, parseSpeciesDictionary } from '../src/core/speciesDictionary';
+import { describeMoguntia, dictionaryText, eqnText, spcText } from './moguntiaFiles';
 
 const HEADER = 'mechanism_name,common_name,formula,class,origin,lumped,families,smiles,notes';
 const DECLARED = new Set(['ISOP', 'MVK']);
@@ -48,7 +46,7 @@ describe('parseSpeciesDictionary', () => {
   });
 });
 
-describe('moguntia species dictionary', () => {
+describeMoguntia('moguntia species dictionary', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const map = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
 

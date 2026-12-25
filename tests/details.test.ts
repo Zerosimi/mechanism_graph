@@ -1,12 +1,11 @@
 // The reaction lists of the details panel. Expected moguntia values come from an independent
-// Python read of the .eqn file: verification/05-details/reference_details.py.
+// Python read of the .eqn file.
 import { describe, expect, it } from 'vitest';
-import eqnText from '../mechanisms/moguntia.eqn?raw';
-import spcText from '../mechanisms/moguntia.spc?raw';
 import { DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { speciesReactions } from '../src/core/details';
 import { buildMechanism } from '../src/core/mechanism';
 import type { Mechanism } from '../src/core/types';
+import { describeMoguntia, eqnText, spcText } from './moguntiaFiles';
 
 // The fixture of tests/graph.test.ts: MID is on both sides of R3, and E1 emits SRC.
 const SPC = '#DEFVAR\nSRC = IGNORE ;\nMID = IGNORE ;\nEND = IGNORE ;\nOH = IGNORE ;\nHO2 = IGNORE ;\n'
@@ -42,7 +41,7 @@ describe('speciesReactions on the fixture', () => {
   });
 });
 
-describe('speciesReactions on moguntia, kinds J, R, H', () => {
+describeMoguntia('speciesReactions on moguntia, kinds J, R, H', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const of = (name: string) => tags(mechanism, name, DEFAULT_ACTIVE_KINDS);
 

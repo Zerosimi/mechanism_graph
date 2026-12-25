@@ -53,7 +53,7 @@ export class GraphView {
   private readonly options: ViewOptions;
   /** Label sprites by node id, so that a restyle can reach them. */
   private readonly labels = new Map<string, Sprite>();
-  /** Fit the camera once the layout settles: after new data and after a 2D/3D switch. */
+  /** Fit the camera once the layout settles: after new data and after a 2D/3D switch, unless it flew to a node since. */
   private fitOnStop = true;
 
   constructor(container: HTMLElement, state: ViewState, options: ViewOptions) {
@@ -121,6 +121,7 @@ export class GraphView {
 
   /** Moves the camera to look at the node from FLY_DISTANCE away. */
   flyTo(node: ViewNode): void {
+    this.fitOnStop = false; // keep the camera at the node when the layout settles
     const { x = 0, y = 0, z = 0 } = node;
     if (this.graph.numDimensions() === 2) {
       this.graph.cameraPosition({ x, y, z: FLY_DISTANCE }, { x, y, z }, FLY_MS);

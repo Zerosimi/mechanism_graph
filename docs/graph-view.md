@@ -1,85 +1,119 @@
-# Stage 2: drawing the graph
+# The graph view
 
-Turns the mechanism model from stage 1 into a bipartite graph, lays it out from top to bottom with ELK, and draws it as SVG in the browser. There are no controls yet: the page always shows the default view of moguntia.
+The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartite graph and draws it as a live force layout in 3D, with a switch to 2D. The panel on the left chooses what is drawn. Selecting a species or reaction lights up its neighbourhood, fades the rest and describes the selection in a box on the right.
 
-## Entry points
+## Code
 
-- `buildGraph(mechanism, settings)` and `reactionLabel(node)` in `src/core/graph.ts` decide what is drawn.
-- `layoutGraph(elk, graph, measure)` in `src/core/layout.ts` places nodes and routes edges. The ELK instance is passed in: the browser runs ELK in a web worker, and the tests run it in-process.
-- `src/view/` holds the DOM code: `renderGraph` (SVG), `enablePanZoom` and `renderLegend`.
-- `src/main.ts` wires these together with the defaults from `src/core/defaults.ts`.
+- `src/core/` (no DOM):
+  - `graph.ts`: `buildGraph` decides what is drawn, `reactionLabel` writes the text on a reaction.
+  - `defaults.ts`: the default kinds, hidden species and number of suggested hubs.
+  - `neighbourhood.ts`: `neighbourhood` and `flowDepth`.
+  - `split.ts`: `splitHubs` and `suggestHubs`.
+  - `details.ts`: `speciesReactions` lists the reactions that lose and produce a species.
+- `src/view/`:
+  - `graphView.ts` owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
+  - `viewData.ts` turns the graph into the library's node and link objects.
+  - `forces.ts` holds the flow and gravity forces.
+  - `appearance.ts` holds the colours, node sizes and label sprites.
+  - `legend.ts` writes the panel header and the kind checkboxes, `details.ts` the details panel.
+- `src/main.ts` reads the files, owns the state and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden species, `rebuild` after a change of split settings, and `updateHighlight` lights the selection and renders its details.
 
 ## What is drawn
 
-- **Settings:** the default is reaction kinds J, R and H, with every `#DEFFIX` species and the hubs OH, HO2, NO, NO2, NO3 and O3 hidden.
-- **Species nodes:** species that occur in an active reaction and are not hidden, in order of first appearance.
-- **Reaction nodes:** one per active reaction that has at least one visible species.
-  - The label lists the participants without a node as `reactants → products`, with `hv` first for photolysis, e.g. `OH →`, `NO → NO2 + HO2`, `hv → HO2 + OH`.
-  - A reaction with nothing hidden and no `hv` is a small dot.
-- **Edges:** run from each visible reactant to the reaction and from the reaction to each visible product. A species on both sides of a reaction gets both edges.
-- **Not drawn:** a reaction whose species are all hidden is not drawn. The legend gives the count.
-- **Start and end species:** classified on all active reactions, hidden species included (see `docs/mechanism.md`). Hiding a species never changes which species are start or end species.
-- **Validation:** a hidden name that is not declared in the `.spc` throws an error. With an empty hidden list every species is drawn, `#DEFFIX` included.
+- **Species nodes:** species that occur in an active reaction and are not hidden.
+- **Reaction nodes:** one per active reaction with at least one visible species. Its label lists the participants without a node as `reactants → products`, with `hv` first for photolysis, e.g. `OH →`, `NO → NO2 + HO2`, `hv → HO2 + OH`. If there are none, it has no label.
+- **Edges:** from each visible reactant to the reaction, and from the reaction to each visible product. A species on both sides of a reaction gets both edges. Two species are never connected directly.
+- **Not drawn:** reactions whose species are all hidden. The panel header gives their number.
+- **Start and end species** are classified on all active reactions, hidden species included, so hiding a species never changes them.
 
-Moguntia (checked in `verification/02-graph-view/`):
+## Reaction kinds and hidden species
 
-| View | Species | Reactions | Edges | Not drawn |
-|---|---|---|---|---|
-| J, R, H; `#DEFFIX` + hubs hidden (default) | 89 | 262 | 734 | 12 |
-| J, R, H; `#DEFFIX` hidden | 95 | 274 | 1145 | 0 |
-| all kinds; `#DEFFIX` hidden | 95 | 613 | 1484 | 0 |
-| all kinds; nothing hidden | 102 | 613 | 1838 | 0 |
+- **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J, R and H are ticked at the start, as far as the mechanism has them.
+- **Hidden species:** names separated by commas or spaces. Enter, or leaving the box, applies the list. An undeclared name shows an error under the box, and the graph stays as it was. An empty list draws every species.
+- **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest.
+- **After a change:**
+  - Nodes keep their positions. A new node starts at the old position of its first neighbour that was drawn before, or where the simulation puts it if it has none.
+  - The hub field takes new suggestions only if it still holds the last ones; a list you typed stays.
+  - A selection whose node is no longer drawn is cleared.
 
-## Layout
+## Why this view
 
-ELK layered, direction down, with `randomSeed` 1, so the same graph always gets the same layout.
+- **Free force layout:** nodes repel each other and edges act as springs, so species that react with each other end up close together. Fixed rows would stretch every pathway over the full height.
+- **Hiding and splitting hubs:** a few species take part in a large share of the reactions, and a hub with one position pulls everything towards it. Metabolic pathway maps have the same problem with ATP and H2O and solve it in the same two ways: hide the hub, or draw one copy per reaction.
+- **Highlighting instead of a new layout:** the picture keeps its shape while you explore.
+- **3D with a 2D switch:** 3D gives more room, and rotating shows depth through motion (Ware & Franck 1996, *ACM Trans. Graph.* 15(2)). Against that, nodes hide each other and distances are hard to compare (Munzner 2014, *Visualization Analysis and Design*).
 
-| Option | Why |
-|---|---|
-| Layer constraint `FIRST_SEPARATE` on start species, `LAST_SEPARATE` on end species | puts them alone in the top and bottom rows |
-| `separateConnectedComponents: false` | laid out on their own, small components (e.g. RN222 → PB210) would put their end species near the top |
-| `nodePlacement.strategy: SIMPLE` | keeps the drawing compact (measurements below) |
-| Polyline edge routing | each edge is one `<polyline>` through ELK's bend points |
-| Tight edge spacing (4–6 px) | reduces the width taken by bundles of long edges |
+## Forces
 
-Node placement and edge routing measured on the default view, in Node:
+3d-force-graph runs d3-force-3d. Its defaults are kept: many-body repulsion (strength −60 in 3D, −30 in 2D), link springs (distance 30), centring, velocity decay 0.4 and alpha decay 0.0228.
 
-| Placement, routing | Size (px) | Time |
-|---|---|---|
-| default (Brandes-Köpf), polyline | 13 756 × 25 724 | ~1 s |
-| default (Brandes-Köpf), orthogonal, tight spacing | 12 314 × 3 050 | ~1 s |
-| network simplex, orthogonal, tight spacing | 5 256 × 3 210 | ~150 s |
-| **simple, polyline, tight spacing (used)** | **2 894 × 2 859** | **~1 s** |
+`src/view/forces.ts` adds two forces. On each tick, a force adds to the velocity of each node in proportion to alpha, the cooling factor that falls from 1 towards 0:
 
-The polyline router widens the gap between two layers as edges grow flatter, so it is only compact when node placement keeps the drawing narrow.
+| Force | Rule | Constants |
+| --- | --- | --- |
+| gravity | `v −= position · GRAVITY · alpha`, on z only in 3D | `GRAVITY = 0.05` keeps small disconnected parts from drifting off, which would shrink the fitted view |
+| flow (switch) | `vy += (target − y) · FLOW_STRENGTH · alpha` with `target = (maxDepth/2 − depth) · FLOW_STEP` | `FLOW_STEP = 100` graph units per reaction step, `FLOW_STRENGTH = 0.3`; both chosen by eye so that the rows show against the springs |
 
-ELK breaks cycles (e.g. CH3O2 → CH3O2H in R022 and back in R030) by reversing some edges during layering. A reversed edge still points from reactant to reaction or from reaction to product, but it enters its target from below.
+**Flow depth** is the number of reaction steps below the nearest start species: a species reached through one reaction has depth 1, and the reaction between them 0.5. `maxDepth` is the deepest row drawn. Nodes that no start species reaches, and all hub copies, have no depth and feel no pull. The library's own top-down mode (`dagMode`) is not used because it needs a graph without cycles.
 
-Node sizes come from the measured label width (`measure` callback) plus padding. The browser measures with a canvas, using the font constants in `src/view/render.ts`.
+The simulation stops 15 s after its last start (`cooldownTime`). The status line then says "Layout: settled", and after new data or a 2D/3D switch the camera fits the visible nodes. The fit is skipped if the camera flew to a selected node in the meantime.
 
-## Colours and interaction
+## Neighbourhoods and hub splitting
 
-| Node | Look |
-|---|---|
-| Start species | blue `#0072B2` fill, 3 px dark border, white bold label |
-| End species | orange `#E69F00` fill, 3 px dark border, black bold label |
-| Other species | white fill, thin grey border |
-| Reaction | grey pill with the hidden species, or a grey dot |
+- **One step** is species → reaction → species. "Products" follows the edges, "precursors" goes against them, and "both" is the union of the two.
+- **The selection** is kept by name, so it survives a rebuild. Selecting a species selects all of its copies.
+- **Hub splitting** replaces each listed hub by one copy per reaction it takes part in. A hub on both sides of a reaction gets one copy with both edges. If a listed name is not a species node, an error shows under the field and the graph is drawn unsplit.
+- **Splitting stops the spread at the hubs:** their copies light up, but the reactions behind them do not.
+- **Splitting is off at the start.** The hub field suggests the four species in the most drawn reactions.
 
-Blue and orange come from the Okabe & Ito palette, which stays distinguishable with colour-vision deficiencies. The two colours also differ strongly in lightness. All colours are CSS variables in `src/view/style.css`.
+## Colours, labels and interaction
 
-- **Pan:** drag.
-- **Zoom:** the mouse wheel or a trackpad pinch, centred on the cursor.
-- **Fit:** the view fits the drawing on load, and the Fit button restores this. You can zoom out to half the fitted scale and in to 8×.
+| Element | Look |
+| --- | --- |
+| Start species | large blue sphere, large bold label |
+| End species | large crimson sphere, large bold label |
+| Other species | light-grey sphere |
+| Copy of a split hub | small amber sphere; blue or crimson if the hub is a start or end species |
+| Reaction | small dark-grey sphere, labelled with its hidden species |
+| Loss edge (species → reaction) | vermillion |
+| Production edge (reaction → species) | teal |
+
+The colours are defined once, in `COLOURS` (`src/view/appearance.ts`), and the colour key reads them from there. They were chosen to stay distinguishable under simulated colour blindness.
+
+- **Labels:** without a selection, "Label every species" switches the species labels. Reactions and hub copies are labelled only when a selection lights them. Start species, end species and species of interest always keep a large bold label, faded outside a selection.
+- **Hover:** a species shows its name, formula, common name, class and role; a reaction shows its tag and equation.
+- **Mouse:** drag to rotate, right-drag or shift-drag to pan, scroll to zoom. Click a node to select it and fly to it. Click the background or press Esc to clear the selection.
+- **Search** takes a full species name; upper and lower case do not matter.
+- **Hide the rest** shows only the lit nodes. **Particles** run along the lit edges in the reaction direction.
+
+## Details panel
+
+- **Species:** its name, its description and derived quantities ([input-files.md](input-files.md)) and its role, then the reactions of the ticked kinds that lose and produce it, in file order. A species on both sides of a reaction is in both lists. A last line counts its reactions of unticked kinds.
+- **Reaction:** its tag, its equation, its kind, its line in the `.eqn` and its rate expression. Drawn species are links and hidden ones are grey.
+- **Links** select the species or reaction, as a click on its node does. A link to a split hub flies to its first copy.
+
+## Library workarounds
+
+All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-force-graph 1.81. Check them when upgrading.
+
+1. **Restarting the simulation.** `d3ReheatSimulation()` throws, because it calls `state.resetCountdown`, which does not exist. Setting the same `graphData` again restarts the simulation with all positions kept (`restart`).
+2. **Objects that appear after the simulation stopped.** Nodes and edges shown again when "hide the rest" is turned off would sit at the origin, because objects are only positioned while the simulation runs. `refreshPositions` finds the library's inner object in the scene and restarts its countdown.
+3. **Arrowhead opacity.** Arrowheads are drawn at 3 times the alpha of their colour, so the arrow colour divides alpha by 3.
 
 ## Known limitations
 
-- One fixed view. Reaction kinds and the hidden list become controls in step 3.
-- Moguntia is compiled into the app. To show another mechanism, change the two `?raw` imports in `src/main.ts`.
-- **The full view is dense.** The fitted overview shows the rows and their structure, but labels are only readable when zoomed in. Long edges form wide bands, because simple placement spreads them across each layer. Neighbourhood filtering (step 3) is the remedy.
-- Reaction labels leave out coefficients.
-- There is no hover, click or selection yet (steps 3 and 4).
-- Label widths come from the font constants in `render.ts`. Changing fonts in CSS alone would make labels overflow their boxes. Species are measured in bold, so normal-weight labels get a little extra padding.
-- A two-finger trackpad scroll zooms rather than pans: the browser reports it as a wheel event.
-- Tested in Chrome only, not in Safari or Firefox.
-- The largest view (all kinds, `#DEFFIX` hidden, 708 nodes) takes about 2 s to lay out. The worker keeps the page responsive, but only a "Laying out…" line shows progress.
+- The full graph of a large mechanism is a dense cloud. It becomes readable through highlighting, "hide the rest" and zooming in.
+- If a mechanism has no J, R or H reactions, the view starts empty until you tick a kind.
+- Kinds that link most species to a placeholder, such as emission or deposition, crowd the picture with one extra reaction per species.
+- With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.
+- Flow depth counts from the nearest start species, so an end species can sit near the top under the flow pull.
+- Labels can overlap.
+- Settings are not kept across a page reload.
+- Every change of kinds, hidden species or split settings restarts the layout, and the camera fits again when it settles, also if you rotated or zoomed by hand.
+- The layout runs for 15 s of real time, so it can differ between a fast and a slow machine.
+- After each change of highlight or display, the simulation ticks for another 15 s. This costs CPU but does not move nodes noticeably once the layout has settled.
+- The details panel has no history, and hidden species cannot be opened from it.
+- The selection line names a reaction by its internal id, e.g. `r:R1`.
+- Searching for the same name again after clearing the selection does nothing until the text changes.
+- The build is one script of about 1.8 MB.
+- Tested only in Chrome on macOS.

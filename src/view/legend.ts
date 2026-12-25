@@ -1,36 +1,32 @@
-// The legend panel: colour key, counts and the settings of the current view.
-import type { GraphSettings, MechanismGraph } from '../core/graph';
+// Panel parts built from the mechanism: the summary at the top (the mechanism and the size of its
+// graph) and the reaction-kind checkboxes. The colour key is static and lives in index.html.
+import type { MechanismGraph } from '../core/graph';
+import type { KindSummary } from '../core/mechanism';
 
-export function renderLegend(element: HTMLElement, title: string, graph: MechanismGraph, settings: GraphSettings, onFit: () => void): void {
-  const count = (role: string) => graph.species.filter((node) => node.role === role).length;
-  const key = html('ul', 'key');
-  key.append(
-    keyItem('start', `start species (${count('start')}): only lost`),
-    keyItem('end', `end species (${count('end')}): only produced`),
-    keyItem('other', 'other species'),
-    keyItem('reaction', 'reaction, labelled with its hidden species'),
-  );
-  const fit = html('button', '', 'Fit');
-  fit.addEventListener('click', onFit);
+export function renderSummary(element: HTMLElement, name: string, graph: MechanismGraph): void {
   element.replaceChildren(
-    html('h1', '', title),
-    key,
-    html('p', '', `${graph.species.length} species · ${graph.reactions.length} reactions · ${graph.edges.length} edges`),
-    html('p', '', `Reaction kinds: ${[...settings.activeKinds].join(', ')}`),
-    html('p', '', `Hidden: ${[...settings.hidden].join(', ')}`),
-    html('p', '', `Not drawn: ${graph.omitted.length} reactions with only hidden species`),
-    fit,
+    html('h1', '', name),
+    html('p', 'muted', `${graph.species.length} species · ${graph.reactions.length} reactions · ${graph.edges.length} edges`),
+    html('p', 'muted', `Not drawn: ${graph.omitted.length} reactions with only hidden species`),
   );
 }
 
-function keyItem(swatch: string, text: string): HTMLLIElement {
-  const item = html('li', '');
-  item.append(html('span', `swatch ${swatch}`), text);
-  return item;
+/** One checkbox per kind, labelled "J (59)"; hovering shows the first reaction of the kind. */
+export function renderKinds(element: HTMLElement, kinds: KindSummary[], active: Set<string>): void {
+  element.replaceChildren(...kinds.map(({ kind, count, first }) => {
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = kind;
+    box.checked = active.has(kind);
+    const label = html('label', '', ` ${kind} (${count})`);
+    label.title = `${first.tag}: ${first.equation}`;
+    label.prepend(box);
+    return label;
+  }));
 }
 
 /** An element with a class and text. Text is set as textContent, never parsed as HTML. */
-function html<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
+export function html<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   element.className = className;
   element.textContent = text;

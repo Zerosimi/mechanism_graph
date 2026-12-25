@@ -1,160 +1,351 @@
-/* Start and end colours: Okabe & Ito (2008) palette, distinguishable with colour-vision
-   deficiencies and, by lightness, in greyscale. Fonts are set in render.ts. */
+/* Interface tokens. The graph colours (--colour-start, …) are set from COLOURS in appearance.ts. */
 :root {
-  --start: #0072b2;
-  --start-border: #003f63;
-  --end: #e69f00;
-  --end-border: #8a5f00;
-  --species-fill: #ffffff;
-  --species-border: #8c8c8c;
-  --reaction-fill: #e4e4e4;
-  --reaction-dot: #8c8c8c;
-  --reaction-text: #505050;
-  --edge: #a0a0a0;
-  --text: #1a1a1a;
-  --background: #fafafa;
+  --text: #1d2125;
+  --muted: #5f6770;
+  --faint: #8a9199;
+  --surface: rgb(255 255 255 / 0.92);
+  --surface-hover: #f1f3f5;
+  --border: #e2e5e9;
+  --border-strong: #cfd4da;
+  --accent: #334155;
+  --link: #245d8f;
+  --error: #a4161a;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 20px rgb(16 24 40 / 0.08);
+}
+
+[hidden] {
+  display: none !important;
 }
 
 html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--background);
+  overflow: hidden;
+  background: #f7f7f7;
   color: var(--text);
-  font: 13px system-ui, sans-serif;
+  font: 13px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  accent-color: var(--accent);
 }
 
-#graph {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-  cursor: grab;
+/* Controls on the top left; colour key and details of the selection on the top right. */
+#panel,
+#key,
+#details {
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
 }
 
-text {
-  pointer-events: none;
-  user-select: none;
-}
-
-.edge {
-  fill: none;
-  stroke: var(--edge);
-  stroke-width: 1;
-}
-
-#arrow path {
-  fill: var(--edge);
-}
-
-.species rect {
-  fill: var(--species-fill);
-  stroke: var(--species-border);
-  stroke-width: 1;
-}
-
-.species text {
-  fill: var(--text);
-}
-
-.species.start rect {
-  fill: var(--start);
-  stroke: var(--start-border);
-  stroke-width: 3;
-}
-
-.species.start text {
-  fill: #ffffff;
-}
-
-.species.end rect {
-  fill: var(--end);
-  stroke: var(--end-border);
-  stroke-width: 3;
-}
-
-.species.end text {
-  fill: #000000;
-}
-
-.reaction rect {
-  fill: var(--reaction-fill);
-}
-
-.reaction circle {
-  fill: var(--reaction-dot);
-}
-
-.reaction text {
-  fill: var(--reaction-text);
-}
-
-#legend {
+#panel {
   position: fixed;
   top: 12px;
   left: 12px;
-  max-width: 300px;
-  padding: 10px 12px;
-  background: rgb(255 255 255 / 0.92);
-  border: 1px solid #cccccc;
+  width: 300px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#info {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 330px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#panel h1 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+#panel h2 {
+  margin: 14px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+#panel p {
+  margin: 4px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+  margin: 5px 0;
+}
+
+.wide {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 3px 0;
+}
+
+/* Form controls */
+input[type='checkbox'],
+input[type='radio'] {
+  margin: 0;
+}
+
+label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input:not([type]),
+input[type='text'],
+textarea,
+select {
+  box-sizing: border-box;
+  padding: 5px 8px;
+  color: var(--text);
+  font: inherit;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
 }
 
-#legend h1 {
-  margin: 0 0 8px;
-  font-size: 15px;
+textarea.wide {
+  resize: vertical;
 }
 
-#legend p {
-  margin: 6px 0;
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgb(51 65 85 / 0.15);
 }
 
-.key {
+button:not(.link) {
+  padding: 3px 12px;
+  color: var(--text);
+  font: inherit;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:not(.link):hover {
+  background: var(--surface-hover);
+}
+
+.row button {
+  margin-left: auto;
+}
+
+.row label {
+  white-space: nowrap;
+}
+
+/* Reaction kinds as small chips. */
+#kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+
+#kinds label {
+  gap: 4px;
+  padding: 2px 8px 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+#kinds label:has(input:checked) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error-text {
+  color: var(--error);
+}
+
+.error-text:empty {
+  display: none;
+}
+
+/* Colour key: a section per element type, each entry a mark, a name and a hint on the right. */
+.key-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+ul + .key-heading {
+  margin-top: 10px;
+}
+
+.key-heading::before,
+.key-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+#key ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.key li {
+#key li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* The mark sits centred in a fixed-width slot, so that all names line up. */
+.swatch,
+.edge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+}
+
+.swatch::before {
+  content: '';
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+.swatch.start { --fill: var(--colour-start); --size: 13px; }
+.swatch.end { --fill: var(--colour-end); --size: 13px; }
+.swatch.other { --fill: var(--colour-other); --size: 10px; }
+.swatch.copy { --fill: var(--colour-copy); --size: 8px; }
+.swatch.reaction { --fill: var(--colour-reaction); --size: 5px; }
+
+/* An edge: a line with an arrowhead in the reaction direction. */
+.edge::before {
+  content: '';
+  width: 11px;
+  height: 2px;
+  background: var(--fill);
+}
+
+.edge::after {
+  content: '';
+  border-left: 6px solid var(--fill);
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+}
+
+.edge.loss { --fill: var(--colour-loss); }
+.edge.production { --fill: var(--colour-production); }
+
+/* Details of the selection */
+#details {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#details h2 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+#details h3 {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+#details p {
+  margin: 4px 0;
+  overflow-wrap: anywhere; /* long SMILES */
+}
+
+#details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#details li {
   margin: 3px 0;
 }
 
-.swatch {
-  display: inline-block;
-  box-sizing: border-box;
-  width: 18px;
-  height: 12px;
-  margin-right: 6px;
-  vertical-align: middle;
-  border-radius: 3px;
+/* A link in the details that selects a species or reaction. */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.swatch.start {
-  background: var(--start);
-  border: 3px solid var(--start-border);
+.link:hover {
+  text-decoration: underline;
 }
 
-.swatch.end {
-  background: var(--end);
-  border: 3px solid var(--end-border);
-}
-
-.swatch.other {
-  background: var(--species-fill);
-  border: 1px solid var(--species-border);
-}
-
-.swatch.reaction {
-  height: 8px;
-  background: var(--reaction-fill);
-  border: 1px solid var(--reaction-dot);
-  border-radius: 4px;
+.hidden-species {
+  color: var(--faint);
 }
 
 #status {
   position: fixed;
   bottom: 12px;
-  left: 12px;
+  right: 12px;
   margin: 0;
+  padding: 3px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
 }
 
 #error {
@@ -165,8 +356,8 @@ text {
   margin: 0;
   padding: 10px 12px;
   white-space: pre-wrap;
-  color: #8b0000;
-  background: #fde8e8;
-  border: 1px solid #c00000;
-  border-radius: 6px;
+  color: var(--error);
+  background: #fdecec;
+  border: 1px solid #e5a3a5;
+  border-radius: var(--radius);
 }

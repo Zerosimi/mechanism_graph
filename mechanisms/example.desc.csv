@@ -1,0 +1,24 @@
+mechanism_name,common_name,formula,class,origin,lumped,families,smiles,notes
+O1D,"excited atomic oxygen, O(¹D)",O,inorganic,secondary,no,Ox,[O],"From O3 photolysis; with H2O it forms OH"
+O,"atomic oxygen, O(³P)",O,inorganic,secondary,no,Ox,[O],
+O3,ozone,O3,inorganic,secondary,no,Ox,[O-][O+]=O,
+OH,hydroxyl radical,HO,inorganic,secondary,no,HOx,[OH],Main daytime oxidant
+HO2,hydroperoxyl radical,HO2,inorganic,secondary,no,HOx,O[O],
+H2O2,hydrogen peroxide,H2O2,inorganic,secondary,no,,OO,HOx reservoir
+NO,nitric oxide,NO,inorganic,anthropogenic and natural,no,NOx;NOy,[N]=O,
+NO2,nitrogen dioxide,NO2,inorganic,secondary,no,NOx;NOy;Ox,[O][N]=O,
+NO3,nitrate radical,NO3,inorganic,secondary,no,NOy,[O][N+](=O)[O-],Night-time oxidant
+N2O5,dinitrogen pentoxide,N2O5,inorganic,secondary,no,NOy,[O-][N+](=O)O[N+](=O)[O-],"In equilibrium with NO2 + NO3; hydrolyses on aerosol"
+HNO3,nitric acid,HNO3,inorganic,secondary,no,NOy,O[N+](=O)[O-],"Main NOy sink, removed by deposition"
+SO2,sulfur dioxide,SO2,inorganic,anthropogenic and natural,no,,O=S=O,
+H2SO4,sulfuric acid,H2SO4,inorganic,secondary,no,,OS(=O)(=O)O,
+CO,carbon monoxide,CO,inorganic,anthropogenic and secondary,no,,[C-]#[O+],
+CH4,methane,CH4,alkane,anthropogenic and natural,no,,C,
+CH3O2,methylperoxy radical,CH3O2,peroxy radical,secondary,no,,CO[O],
+CH3OOH,methyl hydroperoxide,CH4O2,hydroperoxide,secondary,no,,COO,
+HCHO,formaldehyde,CH2O,carbonyl,secondary,no,,C=O,"Formed in the oxidation of most organic compounds"
+C2H6,ethane,C2H6,alkane,anthropogenic,no,,CC,
+C2H5O2,ethylperoxy radical,C2H5O2,peroxy radical,secondary,no,,CCO[O],
+CH3CHO,acetaldehyde,C2H4O,carbonyl,secondary,no,,CC=O,
+CH3CO3,acetylperoxy radical,C2H3O3,acyl peroxy radical,secondary,no,,CC(=O)O[O],
+PAN,peroxyacetyl nitrate,C2H3NO5,peroxy nitrate,secondary,no,NOy,CC(=O)OO[N+](=O)[O-],"NOx reservoir; decomposes when warm"

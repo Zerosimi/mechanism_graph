@@ -1,11 +1,10 @@
 // Expected moguntia counts come from an independent Python computation.
 import { describe, expect, it } from 'vitest';
-import eqnText from '../mechanisms/moguntia.eqn?raw';
-import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { buildGraph, reactionLabel, type MechanismGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import type { Mechanism } from '../src/core/types';
+import { describeMoguntia, eqnText, spcText } from './moguntiaFiles';
 
 // SRC is only lost and END only produced. MID is on both sides of R3.
 // R4 has only hidden species. E1 is inactive unless E is switched on.
@@ -74,7 +73,7 @@ describe('buildGraph', () => {
   });
 });
 
-describe('moguntia graph', () => {
+describeMoguntia('moguntia graph', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const fixed = [...mechanism.species.values()].filter((s) => s.fixed).map((s) => s.name);
   const ALL_KINDS = ['J', 'R', 'H', 'D', 'E', 'TI', 'TO'];

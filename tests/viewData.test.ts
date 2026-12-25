@@ -1,9 +1,6 @@
 // Conversion of the drawn graph into 3d-force-graph data. The moguntia counts are those of
 // tests/neighbourhood.test.ts (89 species, 262 reactions, 734 edges; 197 copies for 4 hubs).
 import { describe, expect, it } from 'vitest';
-import dictionaryText from '../mechanisms/moguntia.desc.csv?raw';
-import eqnText from '../mechanisms/moguntia.eqn?raw';
-import spcText from '../mechanisms/moguntia.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
@@ -11,15 +8,16 @@ import { flowDepth } from '../src/core/neighbourhood';
 import { parseSpeciesDictionary } from '../src/core/speciesDictionary';
 import { splitHubs } from '../src/core/split';
 import { toViewData, type ViewNode } from '../src/view/viewData';
+import { describeMoguntia, dictionaryText, eqnText, spcText } from './moguntiaFiles';
 
-const mechanism = buildMechanism(spcText, eqnText);
-const base = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
-const depth = flowDepth(base);
-const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
-const HUBS = new Set(['HCHO', 'CH3O2', 'CO', 'C2O3']);
 const position = (node: ViewNode | undefined) => node && [node.x, node.y, node.z];
 
-describe('toViewData on moguntia', () => {
+describeMoguntia('toViewData on moguntia', () => {
+  const mechanism = buildMechanism(spcText, eqnText);
+  const base = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+  const depth = flowDepth(base);
+  const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
+  const HUBS = new Set(['HCHO', 'CH3O2', 'CO', 'C2O3']);
   const { nodes, links } = toViewData(base, new Map(), depth, dictionary, []);
 
   it('has one node per species and reaction, and one link per edge', () => {

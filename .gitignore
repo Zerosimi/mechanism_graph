@@ -1,6 +1,7 @@
 context
 node_modules/
 dist/
-mechanisms/
+mechanisms/*
+!mechanisms/example.*
 mechanisms_bkp/
 verification/

@@ -19,6 +19,8 @@ npm run dev <mechanism_stem>                      # looks in mechanisms/
 npm run dev <path_to_mechanisms/mechanism_stem>   # any other folder
 ```
 
+To try it out, run `npm run dev example`: a small, simplified mechanism of methane, ethane and SO2 oxidation that comes with the repository. It is not meant for simulations.
+
 Open the URL it prints. The page reloads when you edit the mechanism files. `npm run build <mechanism_stem>` writes a static version to `dist/`.
 
 ## Input files

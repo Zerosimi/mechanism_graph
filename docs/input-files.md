@@ -30,6 +30,18 @@ Only `mechanism_name` is required; the other columns may be left out or empty, i
 
 The file stops with an error on an unknown column (so that a misspelt one is not silently ignored), a row with the wrong number of fields, an empty or repeated name, a name that the `.spc` does not declare, and a `lumped` value other than `yes`, `no` or empty.
 
+The file also stops on a formula it cannot read (`src/core/formula.ts`: element symbols with counts, from H, C, N, O, F, P, S, Cl, Br, I) and on a SMILES it cannot read (`src/core/structure.ts`: the organic subset, bracket atoms with isotope, hydrogen count and charge, bonds, branches, ring closures, aromatic atoms).
+
+### Derived quantities
+
+The card shows a line computed from the formula and the SMILES, e.g. `89.11 g/mol · 4 C · O:C 0.50 · OSc −2.00` for C4H9O2:
+
+- **molar mass** from the formula, with the IUPAC abridged standard atomic weights 2021 (H 1.008, C 12.011, N 14.007, O 15.999, S 32.06, …);
+- **carbon number** and **O:C** (atom ratio) from the formula, only for species with carbon;
+- **average carbon oxidation state** (OSc, Kroll et al., 2011) from the SMILES only. Each carbon counts +1 per bond order to a more electronegative atom (N, O, S, halogens), −1 per hydrogen and per bond to a less electronegative atom, plus its formal charge; OSc is the mean over the carbons. The usual estimate from the formula, 2 O/C − H/C, assumes every O at −2: in moguntia it is wrong for 38 of the 66 carbon species with a SMILES (peroxy radicals, hydroperoxides, nitrates, PAN, organosulfur), e.g. +1 instead of −2 for CH3O2. So species without a SMILES (the lumped TERP, ELVOC, SVOC, IEPOXO2, TERO2, AROO2, ISOPNO3) show no OSc.
+
+A part is left out when its input is missing; a species with neither formula nor carbon in its SMILES gets no line.
+
 Moguntia's file uses these classes: inorganic, organosulfur, radionuclide, alkane, alkene, alkyne, aromatic, terpene, carbonyl, alcohol, carboxylic acid, peroxy acid, epoxide, low-volatility organic, peroxy radical, acyl peroxy radical, hydroperoxide, organic nitrate, peroxy nitrate. Its families are NOx, NOy, Ox, HOx and ROx. Its formulas agree with the `.spc` compositions and with its SMILES; `verification/07-description/` checks both.
 
 The `.kpp` file and the `atoms` file the `.spc` includes are not read.
@@ -57,4 +69,6 @@ The `.kpp` file and the `atoms` file the `.spc` includes are not read.
 - A malformed `.spc`, `.eqn` or `.desc.csv` is only reported in the browser, not in the terminal, because the parser runs in the app.
 - The app does not compare the description's formula or SMILES with the `.spc`; only the verification scripts do. A new mechanism's description is not checked unless those scripts are run on it.
 - `class`, `origin` and `families` are free text: nothing keeps two mechanisms, or two rows, using the same words.
+- The app does not check that the formula and the SMILES of a row agree. The molar mass comes from one and OSc from the other, so a disagreement would show both without warning (`verification/07-description/smiles_formula.py` checks it).
+- OSc is exact for the structure given. For a lumped species with a representative SMILES (e.g. ISOPO2, HYPO2) it is the value of that isomer.
 - Stems are recognised as paths by a forward slash, so Windows-style `..\models\mcm` would be read as a name in `mechanisms/`. Only tested on macOS.

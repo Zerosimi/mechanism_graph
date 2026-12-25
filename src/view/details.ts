@@ -1,8 +1,10 @@
 // The details panel: what the selected species or reaction is, with links that select the
 // reactions and species it connects to. Text is set as textContent, never parsed as HTML.
 import { speciesReactions } from '../core/details';
+import { formulaQuantities } from '../core/formula';
 import { reactionId, type MechanismGraph } from '../core/graph';
 import type { SpeciesInfo } from '../core/speciesDictionary';
+import { carbonOxidationState, parseSmiles } from '../core/structure';
 import type { Mechanism, Reaction, Term } from '../core/types';
 import { html } from './legend';
 import { subscriptDigits } from './viewData';
@@ -43,18 +45,42 @@ function speciesDetails(name: string, context: DetailsContext): HTMLElement[] {
 }
 
 /**
- * The species description, one line each, empty parts left out: formula and common name; class,
- * origin and "lumped"; families; SMILES; notes.
+ * The species description, one line each, empty parts left out: formula and common name;
+ * quantities derived from them; class, origin and "lumped"; families; SMILES; notes.
  */
 function description(info: SpeciesInfo | undefined): HTMLElement[] {
   if (!info) return [html('p', 'muted', 'no entry in the species dictionary')];
   const lines = [
     [subscriptDigits(info.formula), info.commonName],
+    derived(info),
     [info.chemicalClass, info.origin, info.lumped ? 'lumped' : ''],
     [info.families.length > 0 ? `families ${info.families.join(', ')}` : ''],
     [info.smiles ? `SMILES ${info.smiles}` : ''],
   ].map((parts) => parts.filter(Boolean).join(' · ')).filter(Boolean);
   return [...lines.map((line) => html('p', 'muted', line)), ...(info.notes ? [html('p', '', info.notes)] : [])];
+}
+
+/**
+ * Molar mass, carbon number and O:C from the formula; the average carbon oxidation state from
+ * the SMILES only, because the formula estimate is wrong for peroxides and nitrates.
+ */
+function derived(info: SpeciesInfo): string[] {
+  const parts: string[] = [];
+  if (info.formula) {
+    const { molarMass, carbonNumber, oxygenToCarbon } = formulaQuantities(info.formula);
+    parts.push(`${molarMass.toFixed(2)} g/mol`);
+    if (oxygenToCarbon !== null) parts.push(`${carbonNumber} C`, `O:C ${oxygenToCarbon.toFixed(2)}`);
+  }
+  const oxidationState = info.smiles ? carbonOxidationState(parseSmiles(info.smiles)) : null;
+  if (oxidationState !== null) parts.push(`OSc ${signed(oxidationState)}`);
+  return parts;
+}
+
+/** "+0.50", "0.00", "−2.00" (with a minus sign, not a hyphen). */
+function signed(value: number): string {
+  const text = Math.abs(value).toFixed(2);
+  if (text === '0.00') return text;
+  return `${value > 0 ? '+' : '−'}${text}`;
 }
 
 /** "Lost in 3 reactions", then one line per reaction: its tag as a link and its equation. */

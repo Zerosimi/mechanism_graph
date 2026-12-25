@@ -35,7 +35,7 @@ describe('parseSpeciesDictionary', () => {
     expect([...parseSpeciesDictionary('notes,mechanism_name\nhello,ISOP\n', DECLARED)]).toEqual([['ISOP', { ...EMPTY, notes: 'hello' }]]);
   });
 
-  it('throws on a missing name column, an unknown column, a ragged row, a repeated or empty name, an undeclared species and a bad lumped value', () => {
+  it('throws on a missing name column, an unknown column, a ragged row, a repeated or empty name, an undeclared species, a bad lumped value, and an unreadable formula or SMILES', () => {
     expect(() => parseSpeciesDictionary('formula\nC5H8', DECLARED)).toThrow("no column 'mechanism_name'");
     expect(() => parseSpeciesDictionary('mechanism_name,category\nISOP,VOC', DECLARED)).toThrow("unknown column 'category'; known are mechanism_name, common_name, formula");
     expect(() => parseSpeciesDictionary(`${HEADER}\nISOP,isoprene`, DECLARED)).toThrow('row 2: 2 fields, the header has 9');
@@ -43,6 +43,8 @@ describe('parseSpeciesDictionary', () => {
     expect(() => parseSpeciesDictionary('mechanism_name,notes\n ,x', DECLARED)).toThrow('row 2: empty mechanism_name');
     expect(() => parseSpeciesDictionary('mechanism_name\nXX', DECLARED)).toThrow('row 2: XX is not a species of the mechanism');
     expect(() => parseSpeciesDictionary('mechanism_name,lumped\nISOP,Yes', DECLARED)).toThrow("row 2: lumped is 'Yes', expected yes, no or empty");
+    expect(() => parseSpeciesDictionary('mechanism_name,formula\nISOP,c5h8', DECLARED)).toThrow("row 2: formula 'c5h8': cannot read it");
+    expect(() => parseSpeciesDictionary('mechanism_name,smiles\nISOP,CC(=C', DECLARED)).toThrow("row 2: SMILES 'CC(=C': unclosed branch or ring");
   });
 });
 

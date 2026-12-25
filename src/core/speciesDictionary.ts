@@ -1,5 +1,7 @@
 // Reads a species description file (<stem>.desc.csv): a CSV with one row per species, like
 // mechanisms/moguntia.desc.csv. Only mechanism_name is required; the format is in docs/input-files.md.
+import { parseFormula } from './formula';
+import { parseSmiles } from './structure';
 
 export interface SpeciesInfo {
   /** Sum formula, e.g. C5H8; empty if unknown or meaningless (lumped species, placeholders). */
@@ -24,8 +26,9 @@ const KNOWN = [NAME, 'common_name', 'formula', 'class', 'origin', 'lumped', 'fam
 /**
  * Parses the CSV text into a map from mechanism name to description. A missing column leaves
  * that field empty. Throws on an unknown column, a row with the wrong number of fields, an empty
- * or repeated name, a name that is not in `declared` (the species of the mechanism), and a
- * lumped value other than yes, no or empty. Species without a row are allowed.
+ * or repeated name, a name that is not in `declared` (the species of the mechanism), a lumped
+ * value other than yes, no or empty, and a formula or SMILES that cannot be read. Species
+ * without a row are allowed.
  */
 export function parseSpeciesDictionary(text: string, declared: Set<string>): Map<string, SpeciesInfo> {
   const [header, ...rows] = parseCsv(text);
@@ -45,6 +48,12 @@ export function parseSpeciesDictionary(text: string, declared: Set<string>): Map
     if (!declared.has(name)) throw new Error(`${line}: ${name} is not a species of the mechanism`);
     const lumped = get('lumped');
     if (!['yes', 'no', ''].includes(lumped)) throw new Error(`${line}: lumped is '${lumped}', expected yes, no or empty`);
+    try {
+      if (get('formula')) parseFormula(get('formula'));
+      if (get('smiles')) parseSmiles(get('smiles'));
+    } catch (error) {
+      throw new Error(`${line}: ${error instanceof Error ? error.message : String(error)}`);
+    }
     result.set(name, {
       formula: get('formula'),
       commonName: get('common_name'),

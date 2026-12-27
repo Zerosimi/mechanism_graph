@@ -19,9 +19,18 @@ npm run dev <mechanism_stem>                      # looks in mechanisms/
 npm run dev <path_to_mechanisms/mechanism_stem>   # any other folder
 ```
 
-To try it out, run `npm run dev example`: a small, simplified mechanism of methane, ethane and SO2 oxidation that comes with the repository. It is not meant for simulations.
+To try it out, run `npm run dev example`: a small, simplified mechanism of methane, ethane and SO2 oxidation, with a radon tracer, that comes with the repository. It is not meant for simulations.
 
 Open the URL it prints. The page reloads when you edit the mechanism files. `npm run build <mechanism_stem>` writes a static version to `dist/`.
+
+## Tests
+
+```sh
+npm test                                               # unit tests and checks on the example
+npm run test:browser -- <chrome> [screenshot_folder]   # the app in headless Chrome
+```
+
+The browser test needs the path to a Chrome or Chromium executable, on macOS usually `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`.
 
 ## Input files
 

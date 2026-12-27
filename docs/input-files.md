@@ -10,7 +10,7 @@ The mechanism is chosen when the app is started: `npm run dev <stem>` serves it 
 
 No other file is read, including the `.kpp` file and files that the `.spc` includes.
 
-`mechanisms/example.*` is a small example with all three files. Its chemistry is simplified and its rates are only names, so it is for testing and showing the app, not for simulations. Git ignores every other file in `mechanisms/`.
+`mechanisms/example.*` is a small example with all three files. Its chemistry is simplified and its rates are only names, so it is for testing and showing the app, not for simulations. The tests check it against separate Python references, so after changing it, regenerate `tests/reference/example.*.txt` with the commands in the docstrings of `tests/reference/*.py`. Git ignores every other file in `mechanisms/`.
 
 ## The stem
 

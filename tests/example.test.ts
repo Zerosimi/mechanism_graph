@@ -13,7 +13,7 @@ import { flowDepth } from '../src/core/neighbourhood';
 import { parseSpeciesDictionary } from '../src/core/speciesDictionary';
 import { splitHubs, suggestHubs } from '../src/core/split';
 import { parseSmiles } from '../src/core/structure';
-import type { Reaction } from '../src/core/types';
+import type { Reaction, Term } from '../src/core/types';
 import { toViewData } from '../src/view/viewData';
 
 const mechanism = buildMechanism(spcText, eqnText);
@@ -51,6 +51,35 @@ describe('example mechanism: reactions', () => {
     expect(terms(reaction('R104').products)).toEqual({ CH3O2: 0.6, HCHO: 0.4, OH: 0.4 });
     expect(reaction('R013')).toMatchObject({ equation: 'SO2 + OH = H2SO4 + HO2', rateExpression: 'K_SO2_OH' });
     expect(reaction('TI001')).toMatchObject({ kind: 'TI', reactants: [{ species: 'TRANSPORT', coefficient: 1 }] });
+  });
+});
+
+describe('example mechanism: element balance', () => {
+  // Braces in a reaction hold species left out of it, such as O2 and M; read them in to count their atoms.
+  const withBraces = buildMechanism(spcText, eqnText.replace(/^<.*$/gm, (line) => line.replace(/[{}]/g, ' ')));
+  const PLACEHOLDERS = new Set(['EMISSION', 'DEPOSITION', 'TRANSPORT']);
+
+  /** Atoms of one side; IGNORE species (M, radon, lead) have none. */
+  function atoms(side: Term[]): Map<string, number> {
+    const total = new Map<string, number>();
+    for (const { species, coefficient } of side) {
+      const composition = withBraces.species.get(species)?.composition ?? '';
+      if (composition === 'IGNORE') continue;
+      for (const [, count, element] of composition.matchAll(/(\d*)([A-Z][a-z]?)/g)) {
+        total.set(element, (total.get(element) ?? 0) + coefficient * Number(count || 1));
+      }
+    }
+    return total;
+  }
+
+  it('balances every reaction without a placeholder species', () => {
+    const checked = withBraces.reactions.filter((r) => ![...r.reactants, ...r.products].some((term) => PLACEHOLDERS.has(term.species)));
+    const unbalanced = checked.filter((r) => {
+      const [left, right] = [atoms(r.reactants), atoms(r.products)];
+      return [...new Set([...left.keys(), ...right.keys()])].some((e) => Math.abs((left.get(e) ?? 0) - (right.get(e) ?? 0)) > 1e-9);
+    });
+    expect(checked).toHaveLength(33);
+    expect(unbalanced.map((r) => r.tag)).toEqual([]);
   });
 });
 

@@ -22,3 +22,5 @@ C2H5O2,ethylperoxy radical,C2H5O2,peroxy radical,secondary,no,,CCO[O],
 CH3CHO,acetaldehyde,C2H4O,carbonyl,secondary,no,,CC=O,
 CH3CO3,acetylperoxy radical,C2H3O3,acyl peroxy radical,secondary,no,,CC(=O)O[O],
 PAN,peroxyacetyl nitrate,C2H3NO5,peroxy nitrate,secondary,no,NOy,CC(=O)OO[N+](=O)[O-],"NOx reservoir; decomposes when warm"
+RN222,radon-222,,radionuclide,natural,no,,[222Rn],"Emitted from soils; a tracer of continental air"
+PB210,lead-210,,radionuclide,secondary,no,,[210Pb],"From radon decay; attaches to aerosol and is deposited"

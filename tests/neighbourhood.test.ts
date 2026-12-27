@@ -1,12 +1,13 @@
-// Neighbourhoods, flow depth and hub splitting. Expected moguntia counts come from an
-// independent Python computation.
+// Neighbourhoods, flow depth and hub splitting. Expected counts for the example mechanism come
+// from an independent Python computation.
 import { describe, expect, it } from 'vitest';
+import eqnText from '../mechanisms/example.eqn?raw';
+import spcText from '../mechanisms/example.spc?raw';
 import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { flowDepth, neighbourhood } from '../src/core/neighbourhood';
 import { splitHubs, suggestHubs } from '../src/core/split';
-import { describeMoguntia, eqnText, spcText } from './moguntiaFiles';
 
 // A -> R1 -> H + B;  H + B -> R2 -> C;  H -> R3 -> D;  C -> R4 -> E.  A is the only start species.
 const fixture = buildGraph(
@@ -92,25 +93,31 @@ describe('suggestHubs', () => {
   });
 });
 
-describeMoguntia('moguntia, default view', () => {
+describe('example mechanism, default view', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const graph = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
-  const split = splitHubs(graph, new Set(['HCHO', 'CH3O2', 'CO', 'C2O3']));
+  const split = splitHubs(graph, new Set(['CH3O2', 'HCHO', 'CO', 'CH3CO3']));
   const count = (ids: Set<string>) => [ids.size, [...ids].filter((id) => id.startsWith('s:')).length];
 
-  it('splitting HCHO, CH3O2, CO and C2O3 gives 69 + 46 + 43 + 39 copies', () => {
-    expect(split.species).toHaveLength(89 - 4 + 197);
-    expect(split.edges).toHaveLength(734);
+  it('splitting CH3O2, HCHO, CO and CH3CO3 gives 6 + 6 + 5 + 4 copies', () => {
+    expect(split.species).toHaveLength(19 - 4 + 21);
+    expect(split.edges).toHaveLength(51);
     const copiesOf = (name: string) => [...split.copyOf.values()].filter((id) => id === `s:${name}`).length;
-    expect(['HCHO', 'CH3O2', 'CO', 'C2O3'].map(copiesOf)).toEqual([69, 46, 43, 39]);
+    expect(['CH3O2', 'HCHO', 'CO', 'CH3CO3'].map(copiesOf)).toEqual([6, 6, 5, 4]);
   });
 
-  it('suggests HCHO, CH3O2, CO and C2O3 as hubs (69, 46, 43 and 39 reactions; next CH3CHO with 29)', () => {
-    expect(suggestHubs(graph, 5)).toEqual(['HCHO', 'CH3O2', 'CO', 'C2O3', 'CH3CHO']);
+  it('suggests CH3O2, HCHO, CO and CH3CO3 as hubs (6, 6, 5 and 4 reactions; next CH3CHO with 3)', () => {
+    expect(suggestHubs(graph, 5)).toEqual(['CH3O2', 'HCHO', 'CO', 'CH3CO3', 'CH3CHO']);
   });
 
-  it('ISOP downstream: nodes and species nodes reached', () => {
-    expect([1, 2, 3].map((d) => count(neighbourhood(graph, ['s:ISOP'], 'down', d)))).toEqual([[14, 11], [59, 30], [153, 45]]);
-    expect([1, 2, 3].map((d) => count(neighbourhood(split, ['s:ISOP'], 'down', d)))).toEqual([[14, 11], [71, 47], [159, 92]]);
+  it('CH4 downstream: nodes and species nodes reached, stopping at the split CH3O2', () => {
+    expect([1, 2, 3].map((d) => count(neighbourhood(graph, ['s:CH4'], 'down', d)))).toEqual([[3, 2], [7, 4], [13, 5]]);
+    expect([1, 2, 3].map((d) => count(neighbourhood(split, ['s:CH4'], 'down', d)))).toEqual([[3, 2], [3, 2], [3, 2]]);
+  });
+
+  it('gives flow depth to every node a start species reaches', () => {
+    const depth = flowDepth(graph);
+    expect(depth.get('s:CH4')).toBe(0);
+    expect(graph.species.filter((node) => !depth.has(node.id)).map((node) => node.name).sort()).toEqual(['H2O2', 'HNO3', 'N2O5', 'O', 'O1D']);
   });
 });

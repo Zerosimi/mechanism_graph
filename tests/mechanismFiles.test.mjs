@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { findMechanism, listStems, mechanismModule } from '../scripts/mechanismFiles.mjs';
 
 // a: complete; b: no .desc.csv; c: no .eqn; d: no .spc.
-const dir = mkdtempSync(join(tmpdir(), 'kpp-mechanism-files-'));
+const dir = mkdtempSync(join(tmpdir(), 'mechanism_graph-files-'));
 for (const file of ['a.spc', 'a.eqn', 'a.desc.csv', 'b.spc', 'b.eqn', 'c.spc', 'd.eqn']) writeFileSync(join(dir, file), '');
 afterAll(() => rmSync(dir, { recursive: true }));
 

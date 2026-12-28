@@ -1,4 +1,4 @@
-name: kpp-mechanism-graph
+name: mechanism_graph
 channels:
   - conda-forge
   - nodefaults

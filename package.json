@@ -1,5 +1,5 @@
 {
-  "name": "kpp-mechanism-graph",
+  "name": "mechanism_graph",
   "description": "Interactive explorer for KPP chemical mechanisms, drawn as a graph of species and reactions",
   "license": "MIT",
   "repository": "github:Zerosimi/mechanism_graph",

@@ -23,7 +23,7 @@ Node 24 and Python come from a conda environment:
 
 ```sh
 conda env create -f environment.yml
-conda activate kpp-mechanism-graph
+conda activate mechanism_graph
 npm install
 ```
 

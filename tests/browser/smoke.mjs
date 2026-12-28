@@ -39,10 +39,10 @@ const BAD_REACTION = '<R998> CH4 + XYZ = HCHO : K_TEST ;\n';
 async function main() {
   const [chromePath, screenshots] = process.argv.slice(2);
   if (!chromePath) throw new Error('usage: npm run test:browser -- <chrome-executable> [screenshot-folder]');
-  const folder = mkdtempSync(join(tmpdir(), 'kpp-smoke-'));
+  const folder = mkdtempSync(join(tmpdir(), 'mechanism_graph-smoke-'));
   for (const ext of ['spc', 'eqn', 'desc.csv']) copyFileSync(`mechanisms/example.${ext}`, join(folder, `example.${ext}`));
   const server = spawn('node', ['scripts/vite.mjs', 'dev', join(folder, 'example')]);
-  const profile = mkdtempSync(join(tmpdir(), 'kpp-smoke-chrome-'));
+  const profile = mkdtempSync(join(tmpdir(), 'mechanism_graph-smoke-chrome-'));
   const chrome = spawn(chromePath, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--no-default-browser-check', 'about:blank']);
   const results = [];
@@ -60,6 +60,7 @@ async function main() {
     await check('1-start', {
       [SUMMARY]: 'example | 19 species · 29 reactions · 49 edges | Not drawn: 3 reactions with only hidden species',
       [KINDS]: 'J (7)* R (25)* H (1) E (6) D (4) TI (3) TO (3)',
+      ['document.title']: 'example · mechanism_graph',
       [value('hidden')]: 'H2O, H2, O2, CO2, M, EMISSION, DEPOSITION, TRANSPORT, OH, HO2, NO, NO2, NO3, O3',
       [value('hubs')]: 'CH3O2, HCHO, CO, CH3CO3',
       [text('selection')]: 'Nothing selected.',

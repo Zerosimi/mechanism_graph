@@ -49,6 +49,7 @@ interface App {
 function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
   const dictionary = descText === null ? new Map<string, SpeciesInfo>() : parseSpeciesDictionary(descText, new Set(mechanism.species.keys()));
+  document.title = `${mechanismName} · mechanism_graph`;
   setKeyColours(document.documentElement);
   renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), defaultKinds(mechanism));
   fillDefaultHidden(mechanism);

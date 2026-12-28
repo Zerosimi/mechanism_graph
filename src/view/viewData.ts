@@ -1,5 +1,5 @@
 // Converts the drawn graph into the node and link objects of 3d-force-graph.
-import { reactionLabel, type MechanismGraph, type SpeciesRole } from '../core/graph';
+import { isReactionId, reactionLabel, type MechanismGraph, type SpeciesRole } from '../core/graph';
 import type { SpeciesInfo } from '../core/speciesDictionary';
 
 export interface ViewNode {
@@ -66,7 +66,7 @@ export function toViewData(
   }));
   const nodes = [...species, ...reactions].map((node) => ({ ...node, ...startPosition(node.id, old, neighbours) }));
   const links: ViewLink[] = graph.edges.map((edge) => ({
-    id: edge.id, source: edge.source, target: edge.target, kind: edge.source.startsWith('r:') ? 'production' : 'loss',
+    id: edge.id, source: edge.source, target: edge.target, kind: isReactionId(edge.source) ? 'production' : 'loss',
   }));
   return { nodes, links };
 }

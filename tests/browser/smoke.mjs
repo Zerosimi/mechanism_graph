@@ -77,6 +77,7 @@ async function main() {
 
     await act(page, followLink('R101'), DETAILS_WAIT_MS);
     await check('3-r101', {
+      [text('selection')]: 'R101: 2 species nodes and 3 reactions lit (both, 1 step).',
       [BLOCKS]: 'R101 | CH4 + OH = CH3O2 | kind R · line 31 of the .eqn · rate K_CH4_OH',
       [LINKS]: 'CH4 CH3O2',
     });

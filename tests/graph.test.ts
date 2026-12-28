@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
 import { defaultHidden } from '../src/core/defaults';
-import { buildGraph, reactionLabel, type MechanismGraph } from '../src/core/graph';
+import { buildGraph, isReactionId, nameOf, reactionId, reactionLabel, speciesId, type MechanismGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
+import { splitHubs } from '../src/core/split';
 import type { Mechanism } from '../src/core/types';
 
 // SRC is only lost and END only produced. MID is on both sides of R3.
@@ -80,6 +81,16 @@ describe('buildGraph', () => {
 
   it('throws on a hidden name that is not a species', () => {
     expect(() => graphOf(fixture, ['R'], ['OH', 'XX'])).toThrow('hidden species not declared in the .spc file: XX');
+  });
+});
+
+describe('node ids', () => {
+  it('tell reactions from species and hub copies, and give back the name or tag', () => {
+    const copies = [...splitHubs(graphOf(fixture, ['J', 'R'], HIDDEN), new Set(['MID'])).copyOf.keys()];
+    expect(copies.length).toBeGreaterThan(0);
+    expect(copies.map(isReactionId)).toEqual(copies.map(() => false));
+    expect([speciesId('SRC'), reactionId('R1')].map(isReactionId)).toEqual([false, true]);
+    expect([nameOf(speciesId('SRC')), nameOf(reactionId('R1'))]).toEqual(['SRC', 'R1']);
   });
 });
 

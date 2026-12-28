@@ -141,6 +141,5 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - After each change of highlight or display, the simulation ticks for another 15 s. This costs CPU but does not move nodes noticeably once the layout has settled.
 - The details panel has no history, and hidden species cannot be opened from it.
 - The loss summary sees only partners written outside braces: `N2O5 {+ H2O} = 2 HNO3` reads "no partner".
-- The selection line names a reaction by its internal id, e.g. `r:R1`.
 - The build is one script of about 1.8 MB.
 - Tested only in Chrome on macOS.

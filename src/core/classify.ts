@@ -1,3 +1,4 @@
+import { consumed, produced } from './sides';
 import type { Mechanism } from './types';
 
 export interface Endpoints {
@@ -11,22 +12,23 @@ export interface Endpoints {
  * Find the start and end species, counting only reactions whose kind is active.
  *
  * Fixed (#DEFFIX) species are never start or end species. A species on both
- * sides of one reaction counts as both lost and produced. Throws if an active
- * kind does not occur in the mechanism, so a typo cannot silently empty the result.
+ * sides of one reaction counts as both lost and produced; a product with a
+ * negative coefficient counts as lost. Throws if an active kind does not occur
+ * in the mechanism, so a typo cannot silently empty the result.
  */
 export function classifyEndpoints(mechanism: Mechanism, activeKinds: Set<string>): Endpoints {
   checkKindsExist(mechanism, activeKinds);
   const lost = new Set<string>();
-  const produced = new Set<string>();
+  const made = new Set<string>();
   for (const reaction of mechanism.reactions) {
     if (!activeKinds.has(reaction.kind)) continue;
-    reaction.reactants.forEach((term) => lost.add(term.species));
-    reaction.products.forEach((term) => produced.add(term.species));
+    consumed(reaction).forEach((name) => lost.add(name));
+    produced(reaction).forEach((name) => made.add(name));
   }
   const fixed = new Set([...mechanism.species.values()].filter((s) => s.fixed).map((s) => s.name));
   return {
-    start: new Set([...lost].filter((name) => !produced.has(name) && !fixed.has(name))),
-    end: new Set([...produced].filter((name) => !lost.has(name) && !fixed.has(name))),
+    start: new Set([...lost].filter((name) => !made.has(name) && !fixed.has(name))),
+    end: new Set([...made].filter((name) => !lost.has(name) && !fixed.has(name))),
   };
 }
 

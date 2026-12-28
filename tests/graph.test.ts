@@ -69,6 +69,15 @@ describe('buildGraph', () => {
     expect(all.omitted).toEqual([]);
   });
 
+  it('draws a product with a negative coefficient as a loss, once also if it is a reactant', () => {
+    // KPP: P is consumed beyond its reactant share, C is consumed although written as a product.
+    const mechanism = buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;\nC = IGNORE ;\nP = IGNORE ;', '<R1> P + A = B - 0.5 P - 0.2 C : k;');
+    const graph = graphOf(mechanism, ['R'], []);
+    expect(graph.edges.map((edge) => edge.id)).toEqual(['s:P->r:R1', 's:A->r:R1', 's:C->r:R1', 'r:R1->s:B']);
+    expect(graph.species.map((node) => `${node.name} ${node.role}`)).toEqual(['P start', 'A start', 'C start', 'B end']);
+    expect(labels(graphOf(mechanism, ['R'], ['C']))).toEqual({ R1: 'C →' });
+  });
+
   it('throws on a hidden name that is not a species', () => {
     expect(() => graphOf(fixture, ['R'], ['OH', 'XX'])).toThrow('hidden species not declared in the .spc file: XX');
   });

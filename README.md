@@ -37,7 +37,7 @@ The browser test needs the path to a Chrome or Chromium executable, on macOS usu
 | File | Content |
 | --- | --- |
 | `<mechanism_stem>.spc` | KPP species file |
-| `<mechanism_stem>.eqn` | KPP equation file; each reaction on one line, with a unique `<TAG>` |
+| `<mechanism_stem>.eqn` | KPP equation file; a unique `<TAG>` on every reaction, or on none (then they are numbered R1, R2, …) |
 | `<mechanism_stem>.desc.csv` | species descriptions (optional) |
 
 The supported KPP syntax is described in [docs/mechanism.md](docs/mechanism.md).
@@ -69,10 +69,12 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 ## Configuring the view
 
 - **Reaction kinds:** choose which reactions are drawn, grouped by the leading letters of their tag. J, R and H are ticked at the start.
-- **Hidden species** appear as text on their reactions instead of as nodes. Default hides the `#DEFFIX` species and OH, HO2, NO, NO2, NO3 and O3; an empty list shows everything.
+- **Hidden species** appear as text on their reactions instead of as nodes. Default hides the `#DEFFIX` species and OH, HO2, NO, NO2, NO3 and O3, or only the `#DEFFIX` species in a small mechanism where fewer than 10 others would be left; an empty list shows everything.
 - **Start species on top** pulls the graph into a top-to-bottom flow.
 - **Split hubs** draws each listed species as one small copy per reaction, which untangles the graph.
 - **Species of interest** keep a large label.
 - **Explore:** click a node or search for a species to light up its products, precursors or both. "Hide the rest" shows only the lit part, and Esc clears the selection.
+
+One view draws at most 2,000 nodes, species and reactions together. For a larger mechanism, tick fewer kinds or hide more species.
 
 How the view works, and its limitations, are in [docs/graph-view.md](docs/graph-view.md).

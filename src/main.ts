@@ -1,7 +1,7 @@
 // Entry point: reads the mechanism, builds the graph and wires the panel in index.html to the
 // graph view. The mechanism is the one named on the command line (`npm run dev <stem>`).
 import { descText, eqnText, name as mechanismName, spcText } from 'virtual:mechanism';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
+import { checkDrawnSize, defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
 import { buildGraph, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
@@ -33,6 +33,8 @@ interface App {
   /** The hub list last suggested: the hub field is refilled only while it still holds it. */
   suggested: string;
   dictionary: Map<string, SpeciesInfo>;
+  /** Whether a base graph has been accepted; until then its errors go to the error box. */
+  started: boolean;
   state: AppState;
   view: GraphView;
 }
@@ -56,7 +58,7 @@ function main(): void {
     onError: showError,
   });
   const settings: GraphSettings = { activeKinds: new Set(), hidden: new Set() };
-  const app: App = { mechanism, settings, base: empty, depth: new Map(), suggested: '', dictionary, state, view };
+  const app: App = { mechanism, settings, base: empty, depth: new Map(), suggested: '', dictionary, started: false, state, view };
   wireControls(app);
   applySettings(app);
 }
@@ -87,19 +89,25 @@ function wireControls(app: App): void {
 
 /**
  * Rebuilds the base graph from the reaction kinds and the hidden list, recomputes what depends
- * on it, and redraws. A hidden name that is not a species leaves the graph as it was.
+ * on it, and redraws. A hidden name that is not a species, or a view larger than
+ * MAX_DRAWN_NODES, leaves the graph as it was; at start-up the error box explains it.
  */
 function applySettings(app: App): void {
   const activeKinds = new Set([...element('kinds', HTMLElement).querySelectorAll<HTMLInputElement>('input:checked')].map((box) => box.value));
   const settings: GraphSettings = { activeKinds, hidden: new Set(names(textarea('hidden'))) };
   try {
-    app.base = buildGraph(app.mechanism, settings);
+    const base = buildGraph(app.mechanism, settings);
+    checkDrawnSize(base);
+    app.base = base;
     app.settings = settings;
     element('hidden-error', HTMLElement).textContent = '';
   } catch (error) {
-    element('hidden-error', HTMLElement).textContent = message(error);
+    if (app.started) element('hidden-error', HTMLElement).textContent = message(error);
+    else showError(error);
     return;
   }
+  if (!app.started) element('error', HTMLElement).hidden = true; // a start-up error the panel has now fixed
+  app.started = true;
   app.depth = flowDepth(app.base);
   renderSummary(element('summary', HTMLElement), mechanismName, app.base);
   const suggestion = suggestHubs(app.base, SUGGESTED_HUB_COUNT).join(', ');
@@ -115,13 +123,16 @@ function fillDefaultHidden(mechanism: Mechanism): void {
 
 /**
  * Redraws after the base graph or the split settings change; nodes keep their positions. If the
- * hubs cannot be split, the graph is drawn unsplit: the base may have changed under the hub list.
+ * hubs cannot be split, or their copies make the view larger than MAX_DRAWN_NODES, the graph is
+ * drawn unsplit: the base may have changed under the hub list.
  */
 function rebuild(app: App): void {
   const hubs = input('split').checked ? names(input('hubs')) : [];
   const unsplit: SplitGraph = { ...app.base, copyOf: new Map() };
   try {
-    app.state.drawn = hubs.length > 0 ? splitHubs(app.base, new Set(hubs)) : unsplit;
+    const split = hubs.length > 0 ? splitHubs(app.base, new Set(hubs)) : unsplit;
+    checkDrawnSize(split);
+    app.state.drawn = split;
     element('hub-error', HTMLElement).textContent = '';
   } catch (error) {
     app.state.drawn = unsplit;

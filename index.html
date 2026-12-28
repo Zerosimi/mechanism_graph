@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mechanism_graph</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-DA-SA8jg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CIb5kz9K.css">
+  </head>
+  <body>
+    <div id="graph"></div>
+    <aside id="panel">
+      <div id="summary"></div>
+
+      <h2>Mechanism</h2>
+      <p>Reaction kinds</p>
+      <div id="kinds" aria-label="Reaction kinds"></div>
+      <div class="row">
+        <label for="hidden">Hidden species</label>
+        <button id="hidden-default" type="button">Default</button>
+      </div>
+      <textarea id="hidden" class="wide" rows="3"></textarea>
+      <p id="hidden-error" class="error-text"></p>
+
+      <h2>Layout</h2>
+      <div class="row">
+        <label><input type="radio" name="dims" value="3" checked /> 3D</label>
+        <label><input type="radio" name="dims" value="2" /> 2D</label>
+        <button id="fit" type="button">Fit</button>
+      </div>
+      <label class="row"><input id="flow" type="checkbox" /> Start species on top</label>
+      <label class="row"><input id="split" type="checkbox" /> Split hubs</label>
+      <input id="hubs" class="wide" aria-label="Hubs to split" />
+      <p id="hub-error" class="error-text"></p>
+
+      <h2>Display</h2>
+      <label class="row"><input id="labels" type="checkbox" checked /> Label every species</label>
+      <input id="interest" class="wide" placeholder="Species of interest" aria-label="Species of interest" />
+      <p id="interest-error" class="error-text"></p>
+      <label class="row"><input id="particles" type="checkbox" /> Particles in reaction direction</label>
+
+      <h2>Explore</h2>
+      <input id="search" class="wide" placeholder="Species name" aria-label="Select a species" />
+      <div class="row">
+        <select id="direction" aria-label="Direction">
+          <option value="down">products</option>
+          <option value="up">precursors</option>
+          <option value="both" selected>both</option>
+        </select>
+        <select id="depth" aria-label="Depth">
+          <option value="1" selected>1 step</option>
+          <option value="2">2 steps</option>
+          <option value="3">3 steps</option>
+          <option value="Infinity">all</option>
+        </select>
+        <label><input id="hide-rest" type="checkbox" /> hide the rest</label>
+      </div>
+      <input id="path-to" class="wide" placeholder="Path to species" aria-label="Path from the selected species to this one" />
+      <p id="selection" class="muted">Nothing selected.</p>
+    </aside>
+    <div id="info">
+      <aside id="key" aria-label="Colour key">
+        <h3 class="key-heading">Nodes</h3>
+        <ul>
+          <li><span class="swatch start"></span>Start species<span class="hint">only consumed</span></li>
+          <li><span class="swatch end"></span>End species<span class="hint">only produced</span></li>
+          <li><span class="swatch other"></span>Intermediate species</li>
+          <li id="key-copy" hidden><span class="swatch copy"></span>Split hub<span class="hint">one copy per reaction</span></li>
+          <li><span class="swatch reaction"></span>Reaction</li>
+          <li><span class="swatch photolysis"></span>Photolysis<span class="hint">hv among reactants</span></li>
+        </ul>
+        <h3 class="key-heading">Edges</h3>
+        <ul>
+          <li><span class="edge loss"></span>Loss<span class="hint">species → reaction</span></li>
+          <li><span class="edge production"></span>Production<span class="hint">reaction → species</span></li>
+        </ul>
+      </aside>
+      <aside id="details" aria-label="Details of the selection" hidden></aside>
+    </div>
+    <p id="status">Loading…</p>
+    <pre id="error" hidden></pre>
+  </body>
+</html>

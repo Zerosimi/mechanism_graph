@@ -1,6 +1,6 @@
 // The details panel: what the selected species or reaction is, with links that select the
 // reactions and species it connects to. Text is set as textContent, never parsed as HTML.
-import { speciesReactions } from '../core/details';
+import { lossPartners, speciesReactions, type PartnerGroup } from '../core/details';
 import { formulaQuantities } from '../core/formula';
 import { reactionId, type MechanismGraph } from '../core/graph';
 import type { SpeciesInfo } from '../core/speciesDictionary';
@@ -8,6 +8,9 @@ import { carbonOxidationState, parseSmiles } from '../core/structure';
 import type { Mechanism, Reaction, Term } from '../core/types';
 import { html } from './legend';
 import { subscriptDigits } from './viewData';
+
+/** Most partner groups in the loss summary of a species. */
+const MAX_PARTNER_GROUPS = 5;
 
 /** A species (all its copies) or one reaction, kept by name so that it survives a rebuild. */
 export type Selection = null | { kind: 'species' | 'reaction'; key: string };
@@ -38,7 +41,7 @@ function speciesDetails(name: string, context: DetailsContext): HTMLElement[] {
     html('h2', '', name),
     ...description(info),
     html('p', '', `${node.role} species`),
-    ...reactionList('Lost in', loss, context),
+    ...reactionList('Lost in', loss, context, lossSummary(name, loss, context)),
     ...reactionList('Produced in', production, context),
     ...(unticked.length === 0 ? [] : [html('p', 'muted', `Not drawn (unticked kinds): ${unticked.map(([kind, n]) => `${kind} ${n}`).join(', ')}`)]),
   ];
@@ -83,8 +86,8 @@ function signed(value: number): string {
   return `${value > 0 ? '+' : '−'}${text}`;
 }
 
-/** "Lost in 3 reactions", then one line per reaction: its tag as a link and its equation. */
-function reactionList(title: string, reactions: Reaction[], context: DetailsContext): HTMLElement[] {
+/** "Lost in 3 reactions", the summary if any, then one line per reaction: its tag as a link and its equation. */
+function reactionList(title: string, reactions: Reaction[], context: DetailsContext, summary: HTMLElement[] = []): HTMLElement[] {
   const heading = html('h3', '', `${title} ${reactions.length} ${reactions.length === 1 ? 'reaction' : 'reactions'}`);
   if (reactions.length === 0) return [heading];
   const list = html('ul', '');
@@ -93,14 +96,36 @@ function reactionList(title: string, reactions: Reaction[], context: DetailsCont
     item.append(link(reaction.tag, { kind: 'reaction', key: reactionId(reaction.tag) }, context), ` ${reaction.equation}`);
     list.append(item);
   }
-  return [heading, list];
+  return [heading, ...summary, list];
+}
+
+/** "with hv (2) · OH (1) · +3 more": the loss reactions grouped by partner. */
+function lossSummary(name: string, loss: Reaction[], context: DetailsContext): HTMLElement[] {
+  const { groups, more } = lossPartners(loss, name, MAX_PARTNER_GROUPS);
+  const drawn = drawnNames(context);
+  const line = html('p', 'summary', 'with ');
+  groups.forEach((group, i) => line.append(i === 0 ? '' : ' · ', ...partnerGroup(group, name, drawn, context)));
+  if (more > 0) line.append(` · +${more} more`);
+  return [line];
+}
+
+/** "O2 + M (1)": drawn partners as links, hidden ones muted; the species itself is "itself". */
+function partnerGroup({ partners, count }: PartnerGroup, name: string, drawn: Set<string>, context: DetailsContext): (Node | string)[] {
+  const names = partners.map((partner) => (partner === 'hv' ? 'hv' : partner === name ? 'itself'
+    : drawn.has(partner) ? link(partner, { kind: 'species', key: partner }, context) : hiddenName(partner)));
+  return [...(names.length === 0 ? ['no partner'] : names.flatMap((part, i) => (i === 0 ? [part] : [' + ', part]))), ` (${count})`];
+}
+
+/** Names of the species drawn as nodes. */
+function drawnNames(context: DetailsContext): Set<string> {
+  return new Set(context.base.species.map((species) => species.name));
 }
 
 function reactionDetails(id: string, context: DetailsContext): HTMLElement[] {
   const node = context.base.reactions.find((reaction) => reaction.id === id);
   if (!node) throw new Error(`details: ${id} is not a reaction node in this view`);
   const { reaction } = node;
-  const drawn = new Set(context.base.species.map((species) => species.name));
+  const drawn = drawnNames(context);
   const equation = html('p', '');
   equation.append(...side(reaction.photolysis ? ['hv'] : [], reaction.reactants, drawn, context), ' = ', ...side([], reaction.products, drawn, context));
   return [

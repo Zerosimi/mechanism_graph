@@ -99,6 +99,10 @@ The diamond is an octahedron, which looks like a diamond from every side, in 3D 
 ## Details panel
 
 - **Species:** its name, its description and derived quantities ([input-files.md](input-files.md)) and its role, then the reactions of the ticked kinds that lose and produce it, in file order. A species on both sides of a reaction is in both lists. A last line counts its reactions of unticked kinds.
+- **Loss summary:** under the losses, one line groups them by partner, e.g. `with hv (2) · OH (1)`.
+  - Partners are the other reactants as written, with `hv` for photolysis. A third body written as `+ M` counts; species in braces are KPP comments and do not.
+  - A self-reaction such as `HO2 + HO2` reads "itself", and a reaction without other reactants reads "no partner". A loss through a negative product has all reactants as partners.
+  - Groups with the most reactions come first, ties in file order, at most 5 (`MAX_PARTNER_GROUPS` in `src/view/details.ts`), then "+N more". Drawn partners are links and hidden ones are grey.
 - **Reaction:** its tag, its equation, its kind, its line in the `.eqn` and its rate expression. Drawn species are links and hidden ones are grey.
 - **Links** select the species or reaction, as a click on its node does. A link to a split hub flies to its first copy.
 
@@ -125,6 +129,7 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - The layout runs for 15 s of real time, so it can differ between a fast and a slow machine.
 - After each change of highlight or display, the simulation ticks for another 15 s. This costs CPU but does not move nodes noticeably once the layout has settled.
 - The details panel has no history, and hidden species cannot be opened from it.
+- The loss summary sees only partners written outside braces: `N2O5 {+ H2O} = 2 HNO3` reads "no partner".
 - The selection line names a reaction by its internal id, e.g. `r:R1`.
 - Searching for the same name again after clearing the selection does nothing until the text changes.
 - The build is one script of about 1.8 MB.

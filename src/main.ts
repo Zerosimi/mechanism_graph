@@ -2,14 +2,15 @@
 // graph view. The mechanism is the one named on the command line (`npm run dev <stem>`).
 import { descText, eqnText, name as mechanismName, spcText } from 'virtual:mechanism';
 import { checkDrawnSize, defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
-import { buildGraph, type GraphSettings, type MechanismGraph } from './core/graph';
+import { buildGraph, speciesId, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
+import { shortestRoutes } from './core/path';
 import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictionary';
-import { splitHubs, suggestHubs, type SplitGraph } from './core/split';
+import { onSplitGraph, splitHubs, suggestHubs, type SplitGraph } from './core/split';
 import type { Mechanism } from './core/types';
 import { setKeyColours } from './view/appearance';
-import { renderDetails, type Selection } from './view/details';
+import { counted, renderDetails, type PathDetails, type Selection } from './view/details';
 import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
 import { toViewData, type ViewNode } from './view/viewData';
@@ -19,7 +20,12 @@ interface AppState extends ViewState {
   /** The graph on screen: the base graph with the chosen hubs split. */
   drawn: SplitGraph;
   selected: Selection;
+  /** The species a path from the selected species leads to; null: no path shown. */
+  target: string | null;
 }
+
+/** Most routes listed in the details panel. */
+const MAX_LISTED_ROUTES = 5;
 
 /** Everything the panel handlers need. */
 interface App {
@@ -47,7 +53,7 @@ function main(): void {
   fillDefaultHidden(mechanism);
 
   const empty: MechanismGraph = { species: [], reactions: [], edges: [], omitted: [] };
-  const state: AppState = { drawn: { ...empty, copyOf: new Map() }, selected: null, highlight: null, interest: new Set() };
+  const state: AppState = { drawn: { ...empty, copyOf: new Map() }, selected: null, target: null, highlight: null, interest: new Set() };
   const view = new GraphView(element('graph', HTMLElement), state, {
     flow: () => input('flow').checked,
     particles: () => input('particles').checked,
@@ -84,6 +90,7 @@ function wireControls(app: App): void {
   for (const id of ['particles', 'labels', 'hide-rest']) input(id).addEventListener('change', () => view.restyle());
   for (const id of ['direction', 'depth']) element(id, HTMLSelectElement).addEventListener('change', () => updateHighlight(app));
   input('search').addEventListener('change', () => search(app, input('search').value));
+  input('path-to').addEventListener('change', () => setTarget(app, input('path-to').value));
   window.addEventListener('keydown', (event) => event.key === 'Escape' && select(app, null));
 }
 
@@ -161,8 +168,11 @@ function selectNode(app: App, node: ViewNode | null): void {
   else select(app, node.kind === 'reaction' ? { kind: 'reaction', key: node.id } : { kind: 'species', key: node.name }, node);
 }
 
+/** A new selection, or none, also ends the path. */
 function select(app: App, selected: Selection, node?: ViewNode): void {
   app.state.selected = selected;
+  app.state.target = null;
+  input('path-to').value = '';
   updateHighlight(app);
   if (node) app.view.flyTo(node);
 }
@@ -173,9 +183,47 @@ function search(app: App, text: string): void {
   else element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
 }
 
+/** Sets the species the path leads to, by name in any case; an empty field ends the path. */
+function setTarget(app: App, text: string): void {
+  const name = text.trim();
+  const node = app.base.species.find((species) => species.name.toLowerCase() === name.toLowerCase());
+  const { selected } = app.state;
+  const problem = name === '' ? ''
+    : !node ? `No species '${name}' in this view.`
+      : selected?.kind !== 'species' ? 'Select a species first: the path starts there.'
+        : node.name === selected.key ? 'The path needs two different species.' : '';
+  app.state.target = node && problem === '' ? node.name : null;
+  updateHighlight(app);
+  if (problem) element('selection', HTMLElement).textContent = problem;
+}
+
 /**
- * Lights the neighbourhood of the selection, as far as the direction and depth controls say,
- * and shows its details.
+ * The path from the selected species to the target, searched on the graph before hub splitting,
+ * so that split hubs do not cut it. Null if no path is asked for, or it cannot be: the selection
+ * is a reaction, the target is the selected species, or it is no longer drawn (then it is dropped).
+ */
+function findPath(app: App): PathDetails | null {
+  const { selected, target } = app.state;
+  if (target === null || selected?.kind !== 'species' || target === selected.key) return null;
+  if (!app.base.species.some((species) => species.name === target)) {
+    app.state.target = null;
+    input('path-to').value = '';
+    return null;
+  }
+  const [from, to] = [speciesId(selected.key), speciesId(target)];
+  const routes = shortestRoutes(app.base, from, to, MAX_LISTED_ROUTES);
+  const reverseSteps = routes ? null : shortestRoutes(app.base, to, from, 0)?.steps ?? null;
+  return { from: selected.key, to: target, routes, reverseSteps };
+}
+
+/** "CH4 → CO: 3 steps, 3 routes." */
+function pathMessage({ from, to, routes }: PathDetails): string {
+  return `${from} → ${to}: ${routes ? `${counted(routes.steps, 'step')}, ${counted(routes.count, 'route')}` : 'no route'}.`;
+}
+
+/**
+ * Lights the path to the target if there is one, else the neighbourhood of the selection as far
+ * as the direction and depth controls say, and shows its details.
  */
 function updateHighlight(app: App): void {
   const { selected, drawn } = app.state;
@@ -184,17 +232,22 @@ function updateHighlight(app: App): void {
     : drawn.species.filter((s) => s.name === selected.key).map((s) => s.id);
   const directionBox = element('direction', HTMLSelectElement);
   const direction = directionBox.value as Direction;
-  const steps = Number(element('depth', HTMLSelectElement).value);
+  const depthBox = element('depth', HTMLSelectElement);
+  const steps = Number(depthBox.value);
   if (starts.length === 0) app.state.selected = null; // its node is no longer drawn
-  const lit = starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
+  const path = findPath(app);
+  directionBox.disabled = depthBox.disabled = path !== null;
+  const lit = path?.routes ? onSplitGraph(path.routes.nodes, drawn)
+    : path ? new Set(drawn.species.filter((s) => s.name === path.from || s.name === path.to).map((s) => s.id)) // no route: the two species, all copies
+      : starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
   app.state.highlight = lit;
-  element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.'
+  element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.' : path ? pathMessage(path)
     : `${selected?.key}: ${[...lit].filter((id) => id.startsWith('s:')).length} species nodes and `
       + `${[...lit].filter((id) => id.startsWith('r:')).length} reactions lit (${directionBox.selectedOptions[0]?.text}, ${steps === Infinity ? 'all' : steps} steps).`;
   renderDetails(element('details', HTMLElement), app.state.selected, {
     mechanism: app.mechanism, base: app.base, activeKinds: app.settings.activeKinds, dictionary: app.dictionary,
     onSelect: (selection) => select(app, selection, nodeOf(app, selection)),
-  });
+  }, path);
   app.view.restyle();
 }
 

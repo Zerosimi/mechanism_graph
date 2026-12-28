@@ -3,6 +3,7 @@
 import { lossPartners, speciesReactions, type PartnerGroup } from '../core/details';
 import { formulaQuantities } from '../core/formula';
 import { reactionId, type MechanismGraph } from '../core/graph';
+import type { Routes } from '../core/path';
 import type { SpeciesInfo } from '../core/speciesDictionary';
 import { carbonOxidationState, parseSmiles } from '../core/structure';
 import type { Mechanism, Reaction, Term } from '../core/types';
@@ -25,11 +26,49 @@ export interface DetailsContext {
   onSelect: (selection: Selection) => void;
 }
 
-/** Shows the details of the selection, or hides the panel when nothing is selected. */
-export function renderDetails(element: HTMLElement, selected: Selection, context: DetailsContext): void {
+/** The path from the selected species to a target species. */
+export interface PathDetails {
+  from: string;
+  to: string;
+  /** The shortest routes, or null if there is none. */
+  routes: Routes | null;
+  /** Without a route: the steps of the shortest route from `to` to `from`, null if there is none either. */
+  reverseSteps: number | null;
+}
+
+/** Shows the path, else the details of the selection, or hides the panel when nothing is selected. */
+export function renderDetails(element: HTMLElement, selected: Selection, context: DetailsContext, path: PathDetails | null = null): void {
   element.hidden = selected === null;
   if (!selected) element.replaceChildren();
+  else if (path) element.replaceChildren(...pathDetails(path, context));
   else element.replaceChildren(...(selected.kind === 'species' ? speciesDetails(selected.key, context) : reactionDetails(selected.key, context)));
+}
+
+/** "3 steps", "1 route". */
+export const counted = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
+
+/** The route length and number, then one line per route with its species and reaction tags as links. */
+function pathDetails({ from, to, routes, reverseSteps }: PathDetails, context: DetailsContext): HTMLElement[] {
+  const heading = html('h2', '', `${from} → ${to}`);
+  if (!routes) {
+    const other = reverseSteps === null ? 'No route the other way either.' : `From ${to} to ${from}: ${counted(reverseSteps, 'step')}.`;
+    return [heading, html('p', '', `No route from ${from} to ${to}.`), html('p', 'muted', other)];
+  }
+  const list = html('ul', '');
+  for (const route of routes.routes) {
+    const item = html('li', '');
+    item.append(...route.flatMap((id, i) => [i === 0 ? '' : ' → ', id.startsWith('r:')
+      ? link(id.slice(2), { kind: 'reaction', key: id }, context)
+      : link(id.slice(2), { kind: 'species', key: id.slice(2) }, context)]));
+    list.append(item);
+  }
+  const more = routes.count - routes.routes.length;
+  return [
+    heading,
+    html('p', 'muted', `${counted(routes.steps, 'step')} · ${counted(routes.count, 'route')}`),
+    list,
+    ...(more > 0 ? [html('p', 'muted', `+${more} more`)] : []),
+  ];
 }
 
 function speciesDetails(name: string, context: DetailsContext): HTMLElement[] {

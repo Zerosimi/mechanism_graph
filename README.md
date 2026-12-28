@@ -73,7 +73,7 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 - **Start species on top** pulls the graph into a top-to-bottom flow.
 - **Split hubs** draws each listed species as one small copy per reaction, which untangles the graph.
 - **Species of interest** keep a large label.
-- **Explore:** click a node or search for a species to light up its products, precursors or both. "Hide the rest" shows only the lit part, and Esc clears the selection.
+- **Explore:** click a node or search for a species to light up its products, precursors or both. "Path to" lights the shortest routes from the selected species to another one. "Hide the rest" shows only the lit part, and Esc clears the selection.
 
 One view draws at most 2,000 nodes, species and reactions together. For a larger mechanism, tick fewer kinds or hide more species.
 

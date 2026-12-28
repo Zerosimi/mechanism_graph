@@ -74,6 +74,12 @@ describe('parseEqn: accepted syntax', () => {
     expect(reaction).toMatchObject({ photolysis: true, reactants: [{ species: 'O3', coefficient: 1 }], equation: 'O3 + HV = O1D' });
   });
 
+  it('numbers reactions R1, R2, … in file order when none has a tag, skipping commented-out ones', () => {
+    const reactions = parseEqn('#EQUATIONS\n{ 1.} A = B : k;\n//C = D : k;\n{ 2.} B = C : k;');
+    expect(reactions.map((r) => [r.tag, r.kind, r.line])).toEqual([['R1', 'R', 2], ['R2', 'R', 4]]);
+    expect(reactions[1].equation).toBe('B = C');
+  });
+
   it('takes the leading letters of the tag as the kind', () => {
     const kinds = parseEqn('<TI001> TRANSPORT = NO : k;\n<J001a> O3 + hv = O1D : 0;').map((r) => r.kind);
     expect(kinds).toEqual(['TI', 'J']);
@@ -82,7 +88,8 @@ describe('parseEqn: accepted syntax', () => {
 
 describe('parseEqn: errors name the line', () => {
   const cases: [string, string, RegExp][] = [
-    ['missing tag', '#EQUATIONS\nA = B : k;', /line 2: reaction has no <TAG>/],
+    ['tags on some reactions only', '#EQUATIONS\n<R1> A = B : k;\nB = C : k;', /^line 3: reaction has no <TAG>, but the one on line 2 has: tag every reaction or none$/],
+    ['tag missing on the first reaction only', 'A = B : k;\n<R2> B = C : k;', /line 1: reaction has no <TAG>, but the one on line 2 has/],
     ['missing ;', '<R1> A = B : k', /line 1: reaction does not end with ';'/],
     ['missing ; before the next reaction', '<R1> A = B : k\n<R2> B = C : k;', /line 1: expected '<TAG> reactants = products : rate ;'/],
     ['directive inside a reaction', '<R1> A = B\n#EQUATIONS\n: k;', /line 1: cannot read term 'B #EQUATIONS'/],

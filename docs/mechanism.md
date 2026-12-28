@@ -12,7 +12,8 @@ The app reads a KPP species file (`.spc`) and equation file (`.eqn`) into the mo
 
 - An optional `#EQUATIONS` line, then reactions `<TAG> REACTANTS = PRODUCTS : RATE ;`. A reaction ends at its `;` and may span lines, as in KPP; errors name the line where it starts. Several reactions may share a line.
 - Directives are read in any case, as in KPP: `#Equations` is `#EQUATIONS`.
-- A tag is required and unique. It starts with letters, followed by letters, digits or `_`.
+- A tag is unique. It starts with letters, followed by letters, digits or `_`.
+- Tags go on every reaction or on none. If none has one, as in many KPP example models, the reactions are numbered `R1`, `R2`, … in file order, counting only active reactions. A file with tags on some reactions only stops with an error that names a line with a tag and one without, because a generated number could clash with a written tag.
 - Comments are `{...}` (may span lines and may sit inside a side, as in `= O1D {+O2}`) and `//` up to the end of the line. Whichever starts first wins.
 - A coefficient may be written with or without a space: `2 OH`, `2OH`, `0.7 CO`, `.5 X`, `0. X`. KPP species names start with a letter, so a leading number is always a coefficient. Without one, it is 1.
 - A species listed twice on one side is summed: `HO2 + HO2` gives HO2 the coefficient 2.
@@ -30,7 +31,7 @@ The app reads a KPP species file (`.spc`) and equation file (`.eqn`) into the mo
 
 ## Reaction kinds
 
-The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, `TI001` has kind `TI`. The app gives the letters no meaning of their own, except that J, R and H are drawn at the start.
+The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, `TI001` has kind `TI`. The app gives the letters no meaning of their own, except that J, R and H are drawn at the start. Numbered reactions all have kind `R`, so the kinds cannot filter them.
 
 ## Start and end species
 
@@ -45,7 +46,8 @@ The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, 
 - In the `.eqn`, `#EQUATIONS` is the only directive accepted. `#INLINE`, `#include` and any other directive stop with an error.
 - A directive needs a line of its own, outside a reaction. Text after `#EQUATIONS`, `#DEFVAR` or `#DEFFIX` on the same line is ignored without a message.
 - A rate expression cannot contain `=`. This is what catches a missing `;`, which would otherwise merge the next reaction into the rate.
-- Reactions without a `<TAG>`, and tags that start with a digit, stop with an error.
+- Tags on some reactions only, and tags that start with a digit, stop with an error.
+- Generated numbers change when a reaction is added or commented out above. Labels in comments, such as `{ 12.}`, are not read: in the KPP examples they repeat and are mixed with section headings.
 - Negative coefficients and coefficients with an exponent (`1.0E-3`) stop with an error. For a negative exponent, the message wrongly speaks of a negative coefficient.
 - A product with coefficient 0 still counts as produced.
 - The composition is not split into elements, so there is no mass-balance check.

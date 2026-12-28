@@ -18,7 +18,7 @@ describe('buildMechanism', () => {
 
   it('adds the file name to parser errors', () => {
     expect(() => buildMechanism('A = IGNORE ;', '')).toThrow(/^\.spc: line 1:/);
-    expect(() => buildMechanism(SPC, 'A = B : k;')).toThrow(/^\.eqn: line 1:/);
+    expect(() => buildMechanism(SPC, '<R1> A = B : k')).toThrow(/^\.eqn: line 1:/);
   });
 });
 

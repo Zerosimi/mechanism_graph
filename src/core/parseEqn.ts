@@ -15,13 +15,17 @@ const isPhoton = (species: string): boolean => species.toLowerCase() === 'hv';
  *
  * Supported: the `#EQUATIONS` line (in any case) and `<TAG> lhs = rhs : rate ;`
  * reactions, which may span lines and end at the ';'. Comments are removed first.
- * Anything else throws with the line number where the reaction starts.
+ * If no reaction has a tag, they are numbered R1, R2, … in file order; a file with
+ * some tags and some reactions without throws. Anything else throws with the line
+ * number where the reaction starts.
  */
 export function parseEqn(text: string): Reaction[] {
   const reactions: Reaction[] = [];
   const seenTags = new Set<string>();
-  for (const { text: statement, line } of statements(stripComments(text))) {
-    const reaction = parseStatement(statement, line);
+  const found = statements(stripComments(text));
+  const numbered = checkTagsAllOrNone(found);
+  for (const [index, { text: statement, line }] of found.entries()) {
+    const reaction = parseStatement(numbered ? `<R${index + 1}> ${statement}` : statement, line);
     if (seenTags.has(reaction.tag)) {
       throw new Error(`line ${line}: tag <${reaction.tag}> is used twice`);
     }
@@ -61,6 +65,16 @@ function statements(text: string): { text: string; line: number }[] {
   return result;
 }
 
+/** True if no reaction has a tag, so all are to be numbered; throws if only some have one. */
+function checkTagsAllOrNone(found: { text: string; line: number }[]): boolean {
+  const tagged = found.find((s) => s.text.startsWith('<'));
+  const untagged = found.find((s) => !s.text.startsWith('<'));
+  if (tagged && untagged) {
+    throw new Error(`line ${untagged.line}: reaction has no <TAG>, but the one on line ${tagged.line} has: tag every reaction or none`);
+  }
+  return untagged !== undefined;
+}
+
 function checkDirective(line: string, lineNo: number): void {
   const directive = line.split(/\s+/)[0];
   if (directive.toUpperCase() !== '#EQUATIONS') {
@@ -69,9 +83,6 @@ function checkDirective(line: string, lineNo: number): void {
 }
 
 function parseStatement(line: string, lineNo: number): Reaction {
-  if (!line.startsWith('<')) {
-    throw new Error(`line ${lineNo}: reaction has no <TAG>: '${line}'`);
-  }
   const match = STATEMENT.exec(line);
   if (!match) {
     throw new Error(`line ${lineNo}: expected '<TAG> reactants = products : rate ;' but found '${line}'`);

@@ -37,7 +37,7 @@ The browser test needs the path to a Chrome or Chromium executable, on macOS usu
 | File | Content |
 | --- | --- |
 | `<mechanism_stem>.spc` | KPP species file |
-| `<mechanism_stem>.eqn` | KPP equation file; each reaction on one line, with a unique `<TAG>` |
+| `<mechanism_stem>.eqn` | KPP equation file; a unique `<TAG>` on every reaction, or on none (then they are numbered R1, R2, …) |
 | `<mechanism_stem>.desc.csv` | species descriptions (optional) |
 
 The supported KPP syntax is described in [docs/mechanism.md](docs/mechanism.md).

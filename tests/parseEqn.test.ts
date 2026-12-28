@@ -47,6 +47,8 @@ describe('parseEqn: accepted syntax', () => {
       { species: 'C', coefficient: 0 },
       { species: 'C2H6', coefficient: 2 },
     ]);
+    // A name with E and digits is not an exponent.
+    expect(parseOne('<X2> A = 2ETHENE + C2E5 : k;').products).toEqual([{ species: 'ETHENE', coefficient: 2 }, { species: 'C2E5', coefficient: 1 }]);
   });
 
   it('sums a species listed twice on one side', () => {
@@ -54,6 +56,13 @@ describe('parseEqn: accepted syntax', () => {
     expect(reaction.products[1].species).toBe('CO');
     expect(reaction.products[1].coefficient).toBeCloseTo(1.0, 12);
     expect(parseOne('<R004> HO2 + HO2 = H2O2 : k;').reactants).toEqual([{ species: 'HO2', coefficient: 2 }]);
+  });
+
+  it('reads a product after a minus sign with a negative coefficient, summed like any other', () => {
+    const reaction = parseOne('<R52> PAR + OH = 0.87 XO2 + 0.76 ROR - 0.11 PAR : k;');
+    expect(reaction.products).toEqual([{ species: 'XO2', coefficient: 0.87 }, { species: 'ROR', coefficient: 0.76 }, { species: 'PAR', coefficient: -0.11 }]);
+    expect(reaction.equation).toBe('PAR + OH = 0.87 XO2 + 0.76 ROR - 0.11 PAR');
+    expect(parseOne('<R1> A = - B + C - 0.5 C : k;').products).toEqual([{ species: 'B', coefficient: -1 }, { species: 'C', coefficient: 0.5 }]);
   });
 
   it('keeps a species that appears on both sides on both sides', () => {
@@ -93,7 +102,9 @@ describe('parseEqn: errors name the line', () => {
     ['missing ;', '<R1> A = B : k', /line 1: reaction does not end with ';'/],
     ['missing ; before the next reaction', '<R1> A = B : k\n<R2> B = C : k;', /line 1: expected '<TAG> reactants = products : rate ;'/],
     ['directive inside a reaction', '<R1> A = B\n#EQUATIONS\n: k;', /line 1: cannot read term 'B #EQUATIONS'/],
-    ['negative coefficient', '<R1> A = B - 0.5 C : k;', /line 1: negative coefficients are not supported/],
+    ['negative coefficient among the reactants', '<R1> A - 0.5 C = B : k;', /line 1: a negative coefficient is allowed among the products only: 'A - 0.5 C'/],
+    ['coefficient with an exponent', '<R1> A = 1.0E-3 B : k;', /line 1: coefficients with an exponent are not supported: '1.0E-3 B'/],
+    ['coefficient with an exponent, written without a space', '<R1> A = C + 2e5X : k;', /line 1: coefficients with an exponent are not supported/],
     ['unsupported directive', '#INLINE F90_RCONST\n#ENDINLINE', /line 1: unsupported directive '#INLINE'/],
     ['duplicate tag', '<R1> A = B : k;\n<R1> B = C : k;', /line 2: tag <R1> is used twice/],
     ['bad species token', '<R1> A = B C : k;', /line 1: cannot read term 'B C'/],

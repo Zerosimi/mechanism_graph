@@ -75,7 +75,7 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 | Other species | light-grey sphere |
 | Copy of a split hub | small amber sphere; blue or crimson if the hub is a start or end species |
 | Reaction | small dark-grey sphere, labelled with its hidden species |
-| Loss edge (species → reaction) | vermillion |
+| Loss edge (species → reaction; also a product with a negative coefficient) | vermillion |
 | Production edge (reaction → species) | teal |
 
 The colours are defined once, in `COLOURS` (`src/view/appearance.ts`), and the colour key reads them from there. They were chosen to stay distinguishable under simulated colour blindness.

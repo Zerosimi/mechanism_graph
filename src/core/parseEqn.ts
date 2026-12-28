@@ -4,6 +4,9 @@ import type { Reaction, Term } from './types';
 // The rate cannot contain '=', so a missing ';' that merges two reactions does not match.
 const STATEMENT = /^<([^>]*)>([^=]*)=([^:]*):([^;=]*);$/;
 const TAG = /^([A-Za-z]+)[A-Za-z0-9_]*$/;
+// A number with an exponent (1.0E-3, 2e5) that is not part of a species name. KPP reads it as
+// one coefficient; the app does not support it, and splitting at its sign would misread it.
+const EXPONENT = /(^|[^A-Za-z0-9_.])(\d+\.?\d*|\.\d+)[eEdD][+-]?\d/;
 // Optional coefficient (2, 0.7, 0., .5) directly followed by or spaced from a
 // species name. KPP species names start with a letter, so this is unambiguous.
 const TERM = /^(\d+\.?\d*|\.\d+)?\s*([A-Za-z][A-Za-z0-9_]*)$/;
@@ -92,33 +95,44 @@ function parseStatement(line: string, lineNo: number): Reaction {
   if (!tagMatch) {
     throw new Error(`line ${lineNo}: tag <${tag}> must start with letters followed by letters, digits or '_'`);
   }
-  const reactants = parseSide(lhs, lineNo);
+  const reactants = parseSide(lhs, lineNo, false);
   return {
     tag,
     kind: tagMatch[1],
     photolysis: reactants.some((term) => isPhoton(term.species)),
     reactants: reactants.filter((term) => !isPhoton(term.species)),
-    products: parseSide(rhs, lineNo),
+    products: parseSide(rhs, lineNo, true),
     equation: `${collapse(lhs)} = ${collapse(rhs)}`,
     rateExpression: collapse(rate),
     line: lineNo,
   };
 }
 
-/** Parse one side of a reaction; a species listed more than once is summed. */
-function parseSide(text: string, lineNo: number): Term[] {
+/**
+ * Parse one side of a reaction; a species listed more than once is summed. A '-' before a
+ * term makes its coefficient negative (KPP: `= 0.76 ROR - 0.11 PAR`); `allowMinus` is true
+ * for the products only.
+ */
+function parseSide(text: string, lineNo: number, allowMinus: boolean): Term[] {
+  if (EXPONENT.test(text)) {
+    throw new Error(`line ${lineNo}: coefficients with an exponent are not supported: '${collapse(text)}'`);
+  }
   const totals = new Map<string, number>();
-  for (const token of text.split('+')) {
-    const term = parseTerm(token.trim(), lineNo);
-    totals.set(term.species, (totals.get(term.species) ?? 0) + term.coefficient);
+  // Terms and signs alternate; a leading sign leaves an empty first piece.
+  const pieces = text.split(/([+-])/);
+  const leading = pieces.length > 1 && pieces[0].trim() === '';
+  for (let i = leading ? 2 : 0; i < pieces.length; i += 2) {
+    const sign = i === 0 ? '+' : pieces[i - 1];
+    if (sign === '-' && !allowMinus) {
+      throw new Error(`line ${lineNo}: a negative coefficient is allowed among the products only: '${collapse(text)}'`);
+    }
+    const term = parseTerm(pieces[i].trim(), lineNo);
+    totals.set(term.species, (totals.get(term.species) ?? 0) + (sign === '-' ? -term.coefficient : term.coefficient));
   }
   return [...totals].map(([species, coefficient]) => ({ species, coefficient }));
 }
 
 function parseTerm(token: string, lineNo: number): Term {
-  if (token.includes('-')) {
-    throw new Error(`line ${lineNo}: negative coefficients are not supported: '${token}'`);
-  }
   const match = TERM.exec(token);
   if (!match) {
     throw new Error(`line ${lineNo}: cannot read term '${token}' (expected an optional coefficient and a species name)`);

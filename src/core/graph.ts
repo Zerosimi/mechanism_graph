@@ -1,7 +1,8 @@
 // The bipartite graph that is drawn: species nodes and reaction nodes, with edges
 // reactant -> reaction -> product. Two species are never connected directly.
 import { classifyEndpoints } from './classify';
-import type { Mechanism, Reaction, Term } from './types';
+import { consumed, produced } from './sides';
+import type { Mechanism, Reaction } from './types';
 
 export interface GraphSettings {
   /** Reaction kinds to draw, e.g. J, R, H. */
@@ -69,8 +70,9 @@ export function buildGraph(mechanism: Mechanism, settings: GraphSettings): Mecha
   };
   for (const reaction of mechanism.reactions) {
     if (!settings.activeKinds.has(reaction.kind)) continue;
-    const reactants = names(reaction.reactants).filter((name) => !settings.hidden.has(name));
-    const products = names(reaction.products).filter((name) => !settings.hidden.has(name));
+    // A product with a negative coefficient is drawn like a reactant.
+    const reactants = consumed(reaction).filter((name) => !settings.hidden.has(name));
+    const products = produced(reaction).filter((name) => !settings.hidden.has(name));
     if (reactants.length === 0 && products.length === 0) {
       graph.omitted.push(reaction.tag);
       continue;
@@ -79,8 +81,8 @@ export function buildGraph(mechanism: Mechanism, settings: GraphSettings): Mecha
     graph.reactions.push({
       id,
       reaction,
-      hiddenReactants: [...(reaction.photolysis ? ['hv'] : []), ...hiddenNames(reaction.reactants, settings.hidden)],
-      hiddenProducts: hiddenNames(reaction.products, settings.hidden),
+      hiddenReactants: [...(reaction.photolysis ? ['hv'] : []), ...consumed(reaction).filter((name) => settings.hidden.has(name))],
+      hiddenProducts: produced(reaction).filter((name) => settings.hidden.has(name)),
     });
     [...reactants, ...products].forEach(addSpecies);
     reactants.forEach((name) => graph.edges.push(makeEdge(speciesId(name), id)));
@@ -93,14 +95,6 @@ export function buildGraph(mechanism: Mechanism, settings: GraphSettings): Mecha
 export function reactionLabel(node: ReactionNode): string {
   if (node.hiddenReactants.length === 0 && node.hiddenProducts.length === 0) return '';
   return `${node.hiddenReactants.join(' + ')} → ${node.hiddenProducts.join(' + ')}`.trim();
-}
-
-function names(terms: Term[]): string[] {
-  return terms.map((term) => term.species);
-}
-
-function hiddenNames(terms: Term[], hidden: Set<string>): string[] {
-  return names(terms).filter((name) => hidden.has(name));
 }
 
 export function makeEdge(source: string, target: string): GraphEdge {

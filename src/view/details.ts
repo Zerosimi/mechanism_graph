@@ -110,16 +110,25 @@ function reactionDetails(id: string, context: DetailsContext): HTMLElement[] {
   ];
 }
 
-/** One side of an equation, coefficient 1 left out: drawn species as links, hidden ones muted. */
+/**
+ * One side of an equation, coefficient 1 left out: drawn species as links, hidden ones muted.
+ * A negative coefficient is written with '-', as in the .eqn (`- 0.11 PAR`).
+ */
 function side(prefix: string[], terms: Term[], drawn: Set<string>, context: DetailsContext): (Node | string)[] {
   const parts = [
-    ...prefix.map((text) => [text]),
-    ...terms.map((term) => [
-      term.coefficient === 1 ? '' : `${term.coefficient} `,
-      drawn.has(term.species) ? link(term.species, { kind: 'species', key: term.species }, context) : hiddenName(term.species),
-    ]),
+    ...prefix.map((text) => ({ sign: '+', nodes: [text] })),
+    ...terms.map((term) => {
+      const size = Math.abs(term.coefficient);
+      return {
+        sign: term.coefficient < 0 ? '-' : '+',
+        nodes: [
+          size === 1 ? '' : `${size} `,
+          drawn.has(term.species) ? link(term.species, { kind: 'species', key: term.species }, context) : hiddenName(term.species),
+        ],
+      };
+    }),
   ];
-  return parts.flatMap((part, i) => (i === 0 ? part : [' + ', ...part]));
+  return parts.flatMap(({ sign, nodes }, i) => (i === 0 ? [sign === '-' ? '- ' : '', ...nodes] : [` ${sign} `, ...nodes]));
 }
 
 function link(text: string, selection: Selection, context: DetailsContext): HTMLButtonElement {

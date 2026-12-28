@@ -18,6 +18,7 @@ The app reads a KPP species file (`.spc`) and equation file (`.eqn`) into the mo
 - A coefficient may be written with or without a space: `2 OH`, `2OH`, `0.7 CO`, `.5 X`, `0. X`. KPP species names start with a letter, so a leading number is always a coefficient. Without one, it is 1.
 - A species listed twice on one side is summed: `HO2 + HO2` gives HO2 the coefficient 2.
 - A species on both sides stays on both sides.
+- A product after a minus sign gets a negative coefficient, as in KPP: `= 0.76 ROR - 0.11 PAR` means PAR is consumed. Such a product is drawn as a loss edge (species → reaction), counts as lost for start and end species, and is listed under the losses of the details panel; a species that is also a reactant gets one loss edge. The equation text keeps the minus (`src/core/sides.ts`).
 - `hv`, in any case (`HV`), is removed from the reactants and marks the reaction as photolysis. The equation text keeps it as written.
 - The rate expression is kept as text.
 
@@ -48,7 +49,8 @@ The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, 
 - A rate expression cannot contain `=`. This is what catches a missing `;`, which would otherwise merge the next reaction into the rate.
 - Tags on some reactions only, and tags that start with a digit, stop with an error.
 - Generated numbers change when a reaction is added or commented out above. Labels in comments, such as `{ 12.}`, are not read: in the KPP examples they repeat and are mixed with section headings.
-- Negative coefficients and coefficients with an exponent (`1.0E-3`) stop with an error. For a negative exponent, the message wrongly speaks of a negative coefficient.
+- A minus sign among the reactants, and coefficients with an exponent (`1.0E-3`, `2e5X`), stop with an error.
+- A species written as a product and as a negative product of one reaction is summed: `C - 0.5 C` is a product with 0.5.
 - A product with coefficient 0 still counts as produced.
 - The composition is not split into elements, so there is no mass-balance check.
 - Rate expressions are never evaluated.

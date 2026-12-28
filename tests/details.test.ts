@@ -37,6 +37,11 @@ describe('speciesReactions on the fixture', () => {
     expect(tags(fixture, 'SRC', ['J', 'R', 'E'])).toEqual({ loss: ['J1', 'R1'], production: ['E1'], unticked: [] });
   });
 
+  it('lists a product with a negative coefficient as a loss', () => {
+    const mechanism = buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;\nC = IGNORE ;', '<R1> A = B - 0.2 C : k;');
+    expect(tags(mechanism, 'C', ['R'])).toEqual({ loss: ['R1'], production: [], unticked: [] });
+  });
+
   it('throws on a name that is not a species', () => {
     expect(() => tags(fixture, 'XX', ['R'])).toThrow("'XX' is not a species of the mechanism");
   });

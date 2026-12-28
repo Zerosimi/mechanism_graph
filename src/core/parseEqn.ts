@@ -1,33 +1,29 @@
 import { stripComments } from './comments';
 import type { Reaction, Term } from './types';
 
-const STATEMENT = /^<([^>]*)>([^=]*)=([^:]*):([^;]*);$/;
+// The rate cannot contain '=', so a missing ';' that merges two reactions does not match.
+const STATEMENT = /^<([^>]*)>([^=]*)=([^:]*):([^;=]*);$/;
 const TAG = /^([A-Za-z]+)[A-Za-z0-9_]*$/;
 // Optional coefficient (2, 0.7, 0., .5) directly followed by or spaced from a
 // species name. KPP species names start with a letter, so this is unambiguous.
 const TERM = /^(\d+\.?\d*|\.\d+)?\s*([A-Za-z][A-Za-z0-9_]*)$/;
-const PHOTON = 'hv';
+/** The photon of photolysis reactions, in any case (hv, HV). */
+const isPhoton = (species: string): boolean => species.toLowerCase() === 'hv';
 
 /**
  * Parse a KPP equation file (.eqn) into reactions, in file order.
  *
- * Supported: the `#EQUATIONS` line and one `<TAG> lhs = rhs : rate ;` reaction
- * per line. Comments are removed first. Anything else throws with the line number.
+ * Supported: the `#EQUATIONS` line (in any case) and `<TAG> lhs = rhs : rate ;`
+ * reactions, which may span lines and end at the ';'. Comments are removed first.
+ * Anything else throws with the line number where the reaction starts.
  */
 export function parseEqn(text: string): Reaction[] {
   const reactions: Reaction[] = [];
   const seenTags = new Set<string>();
-  for (const [index, raw] of stripComments(text).split('\n').entries()) {
-    const line = raw.trim();
-    const lineNo = index + 1;
-    if (line === '') continue;
-    if (line.startsWith('#')) {
-      checkDirective(line, lineNo);
-      continue;
-    }
-    const reaction = parseStatement(line, lineNo);
+  for (const { text: statement, line } of statements(stripComments(text))) {
+    const reaction = parseStatement(statement, line);
     if (seenTags.has(reaction.tag)) {
-      throw new Error(`line ${lineNo}: tag <${reaction.tag}> is used twice`);
+      throw new Error(`line ${line}: tag <${reaction.tag}> is used twice`);
     }
     seenTags.add(reaction.tag);
     reactions.push(reaction);
@@ -35,9 +31,39 @@ export function parseEqn(text: string): Reaction[] {
   return reactions;
 }
 
+/**
+ * Split the text into reactions, each up to and including its ';' with line breaks
+ * replaced by spaces, and the line it starts on. A directive needs a line of its own
+ * outside a reaction.
+ */
+function statements(text: string): { text: string; line: number }[] {
+  const result: { text: string; line: number }[] = [];
+  let current = '';
+  let start = 0;
+  for (const [index, raw] of text.split('\n').entries()) {
+    const lineNo = index + 1;
+    let rest = raw.trim();
+    if (current === '' && rest.startsWith('#')) {
+      checkDirective(rest, lineNo);
+      continue;
+    }
+    while (rest !== '') {
+      if (current === '') start = lineNo;
+      const end = rest.indexOf(';');
+      current += `${current === '' ? '' : ' '}${end === -1 ? rest : rest.slice(0, end + 1)}`;
+      if (end === -1) break;
+      result.push({ text: current, line: start });
+      current = '';
+      rest = rest.slice(end + 1).trim();
+    }
+  }
+  if (current !== '') throw new Error(`line ${start}: reaction does not end with ';': '${current}'`);
+  return result;
+}
+
 function checkDirective(line: string, lineNo: number): void {
   const directive = line.split(/\s+/)[0];
-  if (directive !== '#EQUATIONS') {
+  if (directive.toUpperCase() !== '#EQUATIONS') {
     throw new Error(`line ${lineNo}: unsupported directive '${directive}' (only #EQUATIONS is allowed)`);
   }
 }
@@ -45,9 +71,6 @@ function checkDirective(line: string, lineNo: number): void {
 function parseStatement(line: string, lineNo: number): Reaction {
   if (!line.startsWith('<')) {
     throw new Error(`line ${lineNo}: reaction has no <TAG>: '${line}'`);
-  }
-  if (!line.endsWith(';')) {
-    throw new Error(`line ${lineNo}: a reaction must fit on one line and end with ';': '${line}'`);
   }
   const match = STATEMENT.exec(line);
   if (!match) {
@@ -62,8 +85,8 @@ function parseStatement(line: string, lineNo: number): Reaction {
   return {
     tag,
     kind: tagMatch[1],
-    photolysis: reactants.some((term) => term.species === PHOTON),
-    reactants: reactants.filter((term) => term.species !== PHOTON),
+    photolysis: reactants.some((term) => isPhoton(term.species)),
+    reactants: reactants.filter((term) => !isPhoton(term.species)),
     products: parseSide(rhs, lineNo),
     equation: `${collapse(lhs)} = ${collapse(rhs)}`,
     rateExpression: collapse(rate),

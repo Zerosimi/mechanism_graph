@@ -112,7 +112,7 @@ async function main() {
     appendFileSync(join(folder, 'example.eqn'), BAD_REACTION);
     await waitFor(page, `!${hidden('error')}`);
     await check('8-error', {
-      [text('error')]: `Could not draw the mechanism:\n.eqn: line ${EXAMPLE_EQN_LINES + 2}: species 'XYZ' in <R998> is not declared in the .spc file`,
+      [text('error')]: `Could not draw the mechanism:\n.eqn: line ${EXAMPLE_EQN_LINES + 2}: species 'XYZ' in <R998> is not declared in the .spc file (declare it there; a placeholder such as a sink goes under #DEFFIX)`,
     });
     page.close();
   } finally {

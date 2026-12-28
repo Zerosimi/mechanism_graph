@@ -12,7 +12,7 @@ describe('buildMechanism', () => {
 
   it('throws on a species missing from the .spc and names it, the tag and the line', () => {
     expect(() => buildMechanism(SPC, '#EQUATIONS\n<R1> A = C : k;')).toThrow(
-      ".eqn: line 2: species 'C' in <R1> is not declared in the .spc file",
+      ".eqn: line 2: species 'C' in <R1> is not declared in the .spc file (declare it there; a placeholder such as a sink goes under #DEFFIX)",
     );
   });
 

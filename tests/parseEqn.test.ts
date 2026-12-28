@@ -62,6 +62,18 @@ describe('parseEqn: accepted syntax', () => {
     expect(reaction.products.map((t) => t.species)).toContain('OH');
   });
 
+  it('reads a reaction over several lines, gives the line it starts on, and reads two reactions on one line', () => {
+    const reactions = parseEqn('#EQUATIONS\n<R1> A + B =\n   0.5 C {note}\n   + D : ARR(1.0,\n 2.0);\n<R2> C = D : k; <R3> D = A : k;');
+    expect(reactions.map((r) => [r.tag, r.line])).toEqual([['R1', 2], ['R2', 6], ['R3', 6]]);
+    expect(reactions[0]).toMatchObject({ equation: 'A + B = 0.5 C + D', rateExpression: 'ARR(1.0, 2.0)' });
+    expect(reactions[0].products).toEqual([{ species: 'C', coefficient: 0.5 }, { species: 'D', coefficient: 1 }]);
+  });
+
+  it('accepts #EQUATIONS and hv in any case', () => {
+    const reaction = parseEqn('#Equations\n<J1> O3 + HV = O1D : j;')[0];
+    expect(reaction).toMatchObject({ photolysis: true, reactants: [{ species: 'O3', coefficient: 1 }], equation: 'O3 + HV = O1D' });
+  });
+
   it('takes the leading letters of the tag as the kind', () => {
     const kinds = parseEqn('<TI001> TRANSPORT = NO : k;\n<J001a> O3 + hv = O1D : 0;').map((r) => r.kind);
     expect(kinds).toEqual(['TI', 'J']);
@@ -71,8 +83,9 @@ describe('parseEqn: accepted syntax', () => {
 describe('parseEqn: errors name the line', () => {
   const cases: [string, string, RegExp][] = [
     ['missing tag', '#EQUATIONS\nA = B : k;', /line 2: reaction has no <TAG>/],
-    ['missing ;', '<R1> A = B : k', /line 1: a reaction must fit on one line and end with ';'/],
-    ['reaction over two lines', '<R1> A =\n B : k;', /line 1: a reaction must fit on one line/],
+    ['missing ;', '<R1> A = B : k', /line 1: reaction does not end with ';'/],
+    ['missing ; before the next reaction', '<R1> A = B : k\n<R2> B = C : k;', /line 1: expected '<TAG> reactants = products : rate ;'/],
+    ['directive inside a reaction', '<R1> A = B\n#EQUATIONS\n: k;', /line 1: cannot read term 'B #EQUATIONS'/],
     ['negative coefficient', '<R1> A = B - 0.5 C : k;', /line 1: negative coefficients are not supported/],
     ['unsupported directive', '#INLINE F90_RCONST\n#ENDINLINE', /line 1: unsupported directive '#INLINE'/],
     ['duplicate tag', '<R1> A = B : k;\n<R1> B = C : k;', /line 2: tag <R1> is used twice/],

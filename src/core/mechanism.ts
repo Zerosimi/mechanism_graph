@@ -24,7 +24,8 @@ export function buildMechanism(spcText: string, eqnText: string): Mechanism {
     for (const term of [...reaction.reactants, ...reaction.products]) {
       if (!species.has(term.species)) {
         throw new Error(
-          `.eqn: line ${reaction.line}: species '${term.species}' in <${reaction.tag}> is not declared in the .spc file`,
+          `.eqn: line ${reaction.line}: species '${term.species}' in <${reaction.tag}> is not declared in the .spc file`
+          + ' (declare it there; a placeholder such as a sink goes under #DEFFIX)',
         );
       }
     }

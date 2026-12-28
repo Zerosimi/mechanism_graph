@@ -4,24 +4,26 @@ The app reads a KPP species file (`.spc`) and equation file (`.eqn`) into the mo
 
 ## Entry points
 
-- `buildMechanism(spcText, eqnText)` (`src/core/mechanism.ts`) parses both files and checks that every species used in a reaction is declared in the `.spc`. Errors start with `.spc:` or `.eqn:` and name the line.
+- `buildMechanism(spcText, eqnText)` (`src/core/mechanism.ts`) parses both files and checks that every species used in a reaction is declared in the `.spc`; the error for an undeclared one says that a placeholder such as a sink belongs under `#DEFFIX`. Errors start with `.spc:` or `.eqn:` and name the line.
 - `classifyEndpoints(mechanism, activeKinds)` (`src/core/classify.ts`) returns the start and end species for a set of reaction kinds.
 - `reactionKinds(mechanism)` (`src/core/mechanism.ts`) lists the kinds in order of first appearance, each with its number of reactions and its first reaction, for the panel's checkboxes.
 
 ## Accepted `.eqn` syntax
 
-- An optional `#EQUATIONS` line, then one reaction per line: `<TAG> REACTANTS = PRODUCTS : RATE ;`.
+- An optional `#EQUATIONS` line, then reactions `<TAG> REACTANTS = PRODUCTS : RATE ;`. A reaction ends at its `;` and may span lines, as in KPP; errors name the line where it starts. Several reactions may share a line.
+- Directives are read in any case, as in KPP: `#Equations` is `#EQUATIONS`.
 - A tag is required and unique. It starts with letters, followed by letters, digits or `_`.
 - Comments are `{...}` (may span lines and may sit inside a side, as in `= O1D {+O2}`) and `//` up to the end of the line. Whichever starts first wins.
 - A coefficient may be written with or without a space: `2 OH`, `2OH`, `0.7 CO`, `.5 X`, `0. X`. KPP species names start with a letter, so a leading number is always a coefficient. Without one, it is 1.
 - A species listed twice on one side is summed: `HO2 + HO2` gives HO2 the coefficient 2.
 - A species on both sides stays on both sides.
-- `hv` is removed from the reactants and marks the reaction as photolysis.
+- `hv`, in any case (`HV`), is removed from the reactants and marks the reaction as photolysis. The equation text keeps it as written.
 - The rate expression is kept as text.
 
 ## Accepted `.spc` syntax
 
-- `#include` lines are skipped. Species are defined in `#DEFVAR` and `#DEFFIX` sections, one `NAME = composition ;` per line.
+- `#include` lines are skipped. Species are defined in `#DEFVAR` and `#DEFFIX` sections, one `NAME = composition ;` per line. Directives are read in any case.
+- `#DEFRAD`, a section of old KPP versions, stops with an error that suggests `#DEFVAR`.
 - Comments work as in the `.eqn`.
 - `#DEFFIX` species are marked as fixed.
 - The composition is kept as text.
@@ -40,9 +42,9 @@ The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, 
 
 ## Known limitations
 
-- A reaction must fit on one line. A reaction spread over several lines stops with an error.
 - In the `.eqn`, `#EQUATIONS` is the only directive accepted. `#INLINE`, `#include` and any other directive stop with an error.
-- A section directive needs a line of its own. Text after `#EQUATIONS`, `#DEFVAR` or `#DEFFIX` on the same line is ignored without a message.
+- A directive needs a line of its own, outside a reaction. Text after `#EQUATIONS`, `#DEFVAR` or `#DEFFIX` on the same line is ignored without a message.
+- A rate expression cannot contain `=`. This is what catches a missing `;`, which would otherwise merge the next reaction into the rate.
 - Reactions without a `<TAG>`, and tags that start with a digit, stop with an error.
 - Negative coefficients and coefficients with an exponent (`1.0E-3`) stop with an error. For a negative exponent, the message wrongly speaks of a negative coefficient.
 - A product with coefficient 0 still counts as produced.

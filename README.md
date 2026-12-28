@@ -75,4 +75,6 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 - **Species of interest** keep a large label.
 - **Explore:** click a node or search for a species to light up its products, precursors or both. "Hide the rest" shows only the lit part, and Esc clears the selection.
 
+One view draws at most 2,000 nodes, species and reactions together. For a larger mechanism, tick fewer kinds or hide more species.
+
 How the view works, and its limitations, are in [docs/graph-view.md](docs/graph-view.md).

@@ -6,7 +6,7 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
 
 - `src/core/` (no DOM):
   - `graph.ts`: `buildGraph` decides what is drawn, `reactionLabel` writes the text on a reaction.
-  - `defaults.ts`: the default kinds, hidden species and number of suggested hubs.
+  - `defaults.ts`: the default kinds, hidden species and number of suggested hubs, and the size limit of a view.
   - `neighbourhood.ts`: `neighbourhood` and `flowDepth`.
   - `split.ts`: `splitHubs` and `suggestHubs`.
   - `details.ts`: `speciesReactions` lists the reactions that lose and produce a species.
@@ -35,6 +35,13 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
   - Nodes keep their positions. A new node starts at the old position of its first neighbour that was drawn before, or where the simulation puts it if it has none.
   - The hub field takes new suggestions only if it still holds the last ones; a list you typed stays.
   - A selection whose node is no longer drawn is cleared.
+
+## Size limit
+
+- **One view draws at most 2,000 nodes**, species and reactions together (`MAX_DRAWN_NODES` in `src/core/defaults.ts`, checked by `checkDrawnSize`). The force layout computes every node in every frame, and larger views become too slow to explore.
+- **At the start**, a default view that is too large draws nothing. The error box gives its size, and the panel stays usable, so fewer kinds or more hidden species can bring it under the limit. The error box closes when they do.
+- **After a change of kinds or hidden species**, a view that is too large shows an error under the hidden list, and the graph stays as it was. The checkboxes and the list keep what you set.
+- **Split hubs** add one copy per reaction. If the copies make the view too large, an error shows under the hub field and the graph is drawn unsplit.
 
 ## Why this view
 
@@ -104,6 +111,7 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 
 - The full graph of a large mechanism is a dense cloud. It becomes readable through highlighting, "hide the rest" and zooming in.
 - If a mechanism has no J, R or H reactions, the view starts empty until you tick a kind.
+- A mechanism whose default view is over the size limit starts with an empty panel header.
 - Kinds that link most species to a placeholder, such as emission or deposition, crowd the picture with one extra reaction per species.
 - With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.
 - Flow depth counts from the nearest start species, so an end species can sit near the top under the flow pull.

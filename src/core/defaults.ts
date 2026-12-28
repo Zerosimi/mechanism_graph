@@ -25,3 +25,17 @@ export function defaultHidden(mechanism: Mechanism): Set<string> {
   const left = [...used].filter((name) => !fixed.includes(name) && !hubs.includes(name)).length;
   return new Set(left < MIN_SPECIES_LEFT ? fixed : [...fixed, ...hubs]);
 }
+
+/**
+ * The most nodes, species plus reactions, that one view may draw. The force layout computes
+ * every frame, and larger views become too slow to explore.
+ */
+export const MAX_DRAWN_NODES = 2000;
+
+/** Throws if a graph has more nodes than MAX_DRAWN_NODES. */
+export function checkDrawnSize(graph: { species: readonly unknown[]; reactions: readonly unknown[] }): void {
+  const nodes = graph.species.length + graph.reactions.length;
+  if (nodes <= MAX_DRAWN_NODES) return;
+  throw new Error(`this view has ${nodes} nodes (${graph.species.length} species and ${graph.reactions.length} reactions), `
+    + `more than the ${MAX_DRAWN_NODES} that can be drawn: tick fewer reaction kinds, hide more species or split fewer hubs`);
+}

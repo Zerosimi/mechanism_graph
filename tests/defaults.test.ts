@@ -1,6 +1,7 @@
-// The default hidden list on a mechanism that lacks some of the default hubs, and on a small one.
+// The default hidden list on a mechanism that lacks some of the default hubs, and on a small one,
+// and the limit on the size of a view.
 import { describe, expect, it } from 'vitest';
-import { defaultHidden, MIN_SPECIES_LEFT } from '../src/core/defaults';
+import { checkDrawnSize, defaultHidden, MAX_DRAWN_NODES, MIN_SPECIES_LEFT } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 
@@ -31,5 +32,31 @@ describe('defaultHidden', () => {
     const mechanism = mechanismWithChain(9);
     const graph = buildGraph(mechanism, { activeKinds: new Set(['R']), hidden: defaultHidden(mechanism) });
     expect(graph.species.map((node) => node.name)).toEqual(['O']);
+  });
+});
+
+describe('checkDrawnSize', () => {
+  const nodes = (species: number, reactions: number) => ({ species: Array(species).fill(0), reactions: Array(reactions).fill(0) });
+
+  it('accepts a view of up to MAX_DRAWN_NODES nodes, species and reactions together', () => {
+    expect(() => checkDrawnSize(nodes(MAX_DRAWN_NODES / 2, MAX_DRAWN_NODES / 2))).not.toThrow();
+    expect(() => checkDrawnSize(nodes(0, 0))).not.toThrow();
+  });
+
+  it('rejects one node more and says how many there are', () => {
+    expect(() => checkDrawnSize(nodes(MAX_DRAWN_NODES / 2 + 1, MAX_DRAWN_NODES / 2)))
+      .toThrow(`this view has ${MAX_DRAWN_NODES + 1} nodes (${MAX_DRAWN_NODES / 2 + 1} species and ${MAX_DRAWN_NODES / 2} reactions), more than the ${MAX_DRAWN_NODES}`);
+  });
+
+  it('counts the drawn graph, so hiding species or kinds can bring a mechanism under the limit', () => {
+    // The chain S1 -> … -> Sn has n species and n - 1 reactions of kind C.
+    const n = MAX_DRAWN_NODES / 2 + 1;
+    const mechanism = mechanismWithChain(n);
+    const all = buildGraph(mechanism, { activeKinds: new Set(['C']), hidden: new Set() });
+    expect(all.species.length + all.reactions.length).toBe(MAX_DRAWN_NODES + 1);
+    expect(() => checkDrawnSize(all)).toThrow('tick fewer reaction kinds, hide more species or split fewer hubs');
+    const lessOne = buildGraph(mechanism, { activeKinds: new Set(['C']), hidden: new Set([`S${n}`]) });
+    expect(() => checkDrawnSize(lessOne)).not.toThrow();
+    expect(() => checkDrawnSize(buildGraph(mechanism, { activeKinds: new Set(['R']), hidden: new Set() }))).not.toThrow();
   });
 });

@@ -68,7 +68,7 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 
 ## Neighbourhoods and hub splitting
 
-- **One step** is species → reaction → species. "Products" follows the edges, "precursors" goes against them, and "both" is the union of the two.
+- **One step** is species → reaction → species. "Products" follows the edges, "precursors" goes against them, and "both" is the union of the two. The menus start at "both" and 1 step: the reactions that make and consume the selection, and their species.
 - **The selection** is kept by name, so it survives a rebuild. Selecting a species selects all of its copies.
 - **Hub splitting** replaces each listed hub by one copy per reaction it takes part in. A hub on both sides of a reaction gets one copy with both edges. If a listed name is not a species node, an error shows under the field and the graph is drawn unsplit.
 - **Splitting stops the spread at the hubs:** their copies light up, but the reactions behind them do not.
@@ -103,7 +103,7 @@ The diamond is an octahedron, which looks like a diamond from every side, in 3D 
 - **Labels:** without a selection, "Label every species" switches the species labels. Reactions and hub copies are labelled only when a selection lights them. Start species, end species and species of interest always keep a large bold label, faded outside a selection.
 - **Hover:** a species shows its name, formula, common name, class and role; a reaction shows its tag and equation.
 - **Mouse:** drag to rotate, right-drag or shift-drag to pan, scroll to zoom. Click a node to select it and fly to it. Click the background or press Esc to clear the selection.
-- **Search** takes a full species name; upper and lower case do not matter.
+- **Search** takes a full species name; upper and lower case do not matter. The field shows the selected species however it was selected, and is empty when a reaction or nothing is selected.
 - **Hide the rest** shows only the lit nodes. **Particles** run along the lit edges in the reaction direction.
 
 ## Details panel
@@ -143,6 +143,5 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - The details panel has no history, and hidden species cannot be opened from it.
 - The loss summary sees only partners written outside braces: `N2O5 {+ H2O} = 2 HNO3` reads "no partner".
 - The selection line names a reaction by its internal id, e.g. `r:R1`.
-- Searching for the same name again after clearing the selection does nothing until the text changes.
 - The build is one script of about 1.8 MB.
 - Tested only in Chrome on macOS.

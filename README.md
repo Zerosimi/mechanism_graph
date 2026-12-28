@@ -15,6 +15,7 @@ Try it on the example mechanism: <https://zerosimi.github.io/mechanism_graph/>
   - [Reading the graph](#reading-the-graph)
   - [Exploring](#exploring)
   - [Changing what is drawn](#changing-what-is-drawn)
+- [Licence](#licence)
 
 ## Setup
 
@@ -112,3 +113,7 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 A view shows at most 2,000 species and reactions together. If a view would be larger, the app says so and does not draw it: tick fewer kinds or hide more species.
 
 How the view works, and its limitations, are in [docs/graph-view.md](docs/graph-view.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

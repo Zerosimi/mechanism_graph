@@ -8,7 +8,8 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
   - `graph.ts`: `buildGraph` decides what is drawn, `reactionLabel` writes the text on a reaction.
   - `defaults.ts`: the default kinds, hidden species and number of suggested hubs, and the size limit of a view.
   - `neighbourhood.ts`: `neighbourhood` and `flowDepth`.
-  - `split.ts`: `splitHubs` and `suggestHubs`.
+  - `split.ts`: `splitHubs`, `suggestHubs`, and `onSplitGraph`, which maps lit ids onto a graph with split hubs.
+  - `path.ts`: `shortestRoutes` between two species.
   - `details.ts`: `speciesReactions` lists the reactions that lose and produce a species.
 - `src/view/`:
   - `graphView.ts` owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
@@ -73,6 +74,15 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 - **Splitting stops the spread at the hubs:** their copies light up, but the reactions behind them do not.
 - **Splitting is off at the start.** The hub field suggests the four species in the most drawn reactions.
 
+## Path between two species
+
+- **Path to** takes a species name, in any case. With a species selected, it lights every shortest route from the selection to that species instead of the neighbourhood. The direction and depth menus are greyed out while a path is shown.
+- **A route** follows the edges, reactant → reaction → product, and its length counts reaction steps. A node is on a shortest route if its distance from the start plus its distance to the target is the route length. Two breadth-first searches find all such nodes.
+- **Only drawn species connect.** Routes do not pass through hidden species, or the oxidants would link almost everything in one or two steps. Showing a hidden species again opens routes through it.
+- **Split hubs do not cut routes:** the search runs on the graph before splitting, and lights the copies of a hub that sit on a route reaction.
+- **Details panel:** the number of steps and routes, then at most 5 routes (`MAX_LISTED_ROUTES` in `src/main.ts`) with their species and reactions as links, then "+N more". Without a route it says so, and gives the length of the route the other way if there is one.
+- **The path ends** with any new selection (a click, a search, a link in the panel, Esc) and when the field is emptied. A target that is no longer drawn after a change of kinds or hidden species is dropped.
+
 ## Colours, labels and interaction
 
 | Element | Look |
@@ -121,6 +131,8 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - A mechanism whose default view is over the size limit starts with an empty panel header.
 - Kinds that link most species to a placeholder, such as emission or deposition, crowd the picture with one extra reaction per species.
 - With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.
+- A path lights its nodes, and an edge lights when both its ends do, so an edge between two route nodes can light even if it is on no route.
+- The shortest route counts reaction steps, not importance: without rates, a minor branch and the main channel weigh the same.
 - Flow depth counts from the nearest start species, so an end species can sit near the top under the flow pull.
 - Labels can overlap.
 - In a zoomed-out view of many nodes, a photolysis diamond is hard to tell from a reaction sphere; zoom in or select to see it.

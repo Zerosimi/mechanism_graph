@@ -2,6 +2,8 @@
 
 An interactive explorer for KPP chemical mechanisms. It draws a mechanism as a live 3D or 2D graph: species and reactions are nodes, and edges run reactant → reaction → product. It is a simpler, interaction-first take on [MEXPLORER](https://doi.org/10.5194/gmd-17-2419-2024) and runs entirely in the browser.
 
+Try it on the example mechanism: <https://zerosimi.github.io/mechanism_graph/>
+
 ## Contents
 
 - [Setup](#setup)
@@ -33,7 +35,9 @@ npm run dev <path_to_mechanisms/mechanism_stem>   # any other folder
 
 To try it out, run `npm run dev example`: a small, simplified mechanism of methane, ethane and SO2 oxidation, with a radon tracer, that comes with the repository. It is not meant for simulations.
 
-Open the URL it prints. The page reloads when you edit the mechanism files. `npm run build <mechanism_stem>` writes a static version to `dist/`.
+Open the URL it prints. The page reloads when you edit the mechanism files.
+
+`npm run build <mechanism_stem>` writes a static version to `dist/`, with the mechanism built in. It runs in any browser without Node, but from a web server: `npm run preview` serves it locally, and a static host such as GitHub Pages online. Opening `dist/index.html` from disk does not work.
 
 ## Tests
 

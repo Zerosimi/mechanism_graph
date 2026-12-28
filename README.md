@@ -69,7 +69,7 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 ## Configuring the view
 
 - **Reaction kinds:** choose which reactions are drawn, grouped by the leading letters of their tag. J, R and H are ticked at the start.
-- **Hidden species** appear as text on their reactions instead of as nodes. Default hides the `#DEFFIX` species and OH, HO2, NO, NO2, NO3 and O3; an empty list shows everything.
+- **Hidden species** appear as text on their reactions instead of as nodes. Default hides the `#DEFFIX` species and OH, HO2, NO, NO2, NO3 and O3, or only the `#DEFFIX` species in a small mechanism where fewer than 10 others would be left; an empty list shows everything.
 - **Start species on top** pulls the graph into a top-to-bottom flow.
 - **Split hubs** draws each listed species as one small copy per reaction, which untangles the graph.
 - **Species of interest** keep a large label.

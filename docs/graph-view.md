@@ -30,7 +30,7 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
 
 - **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J, R and H are ticked at the start, as far as the mechanism has them.
 - **Hidden species:** names separated by commas or spaces. Enter, or leaving the box, applies the list. An undeclared name shows an error under the box, and the graph stays as it was. An empty list draws every species.
-- **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest.
+- **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest. In a small mechanism, where hiding them would leave fewer than 10 of the species that take part in reactions (`MIN_SPECIES_LEFT` in `src/core/defaults.ts`), the default hides the `#DEFFIX` species only.
 - **After a change:**
   - Nodes keep their positions. A new node starts at the old position of its first neighbour that was drawn before, or where the simulation puts it if it has none.
   - The hub field takes new suggestions only if it still holds the last ones; a list you typed stays.

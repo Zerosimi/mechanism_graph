@@ -1,8 +1,5 @@
-**/.DS_STORE
-context
+.DS_Store
 node_modules/
 dist/
 mechanisms/*
 !mechanisms/example.*
-mechanisms_bkp/
-verification/

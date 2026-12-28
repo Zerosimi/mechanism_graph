@@ -19,7 +19,13 @@ Try it on the example mechanism: <https://zerosimi.github.io/mechanism_graph/>
 
 ## Setup
 
-Node 24 and Python come from a conda environment:
+It needs [Node.js](https://nodejs.org) 22.12 or later. The tests run on the even-numbered releases only (22, 24, 26, …), as Vitest does not support Node 23 or 25. In the repository folder:
+
+```sh
+npm install
+```
+
+With conda, `environment.yml` provides Node 24, and Python for regenerating the reference outputs of the tests ([docs/input-files.md](docs/input-files.md)):
 
 ```sh
 conda env create -f environment.yml

@@ -5,7 +5,7 @@ import { classifyEndpoints } from '../src/core/classify';
 import descText from '../mechanisms/example.desc.csv?raw';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import { defaultHidden } from '../src/core/defaults';
 import { parseFormula } from '../src/core/formula';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism, reactionKinds } from '../src/core/mechanism';
@@ -18,7 +18,9 @@ import { toViewData } from '../src/view/viewData';
 
 const mechanism = buildMechanism(spcText, eqnText);
 const dictionary = parseSpeciesDictionary(descText, new Set(mechanism.species.keys()));
-const graph = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+/** The kinds of the chemistry; the others are emission, deposition and transport. */
+const CHEMISTRY = ['J', 'R', 'H'];
+const graph = buildGraph(mechanism, { activeKinds: new Set(CHEMISTRY), hidden: defaultHidden(mechanism) });
 
 function reaction(tag: string): Reaction {
   const found = mechanism.reactions.find((r) => r.tag === tag);
@@ -84,7 +86,6 @@ describe('example mechanism: element balance', () => {
 });
 
 describe('example mechanism: start and end species', () => {
-  const CHEMISTRY = ['J', 'R', 'H'];
   const START = ['C2H6', 'CH4', 'RN222', 'SO2'];
   const END = ['H2SO4', 'HNO3', 'PB210'];
 
@@ -112,7 +113,7 @@ describe('example mechanism: start and end species', () => {
 
 describe('example mechanism: views', () => {
 
-  it('gives the expected default view, with start and end species', () => {
+  it('gives the expected J+R+H view, with start and end species', () => {
     expect([graph.species.length, graph.reactions.length, graph.edges.length]).toEqual([19, 30, 51]);
     expect(graph.omitted).toEqual(['R004', 'R005', 'R006']);
     const withRole = (role: string) => graph.species.filter((node) => node.role === role).map((node) => node.name).sort();

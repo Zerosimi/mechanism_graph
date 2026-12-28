@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import dictionaryText from '../mechanisms/example.desc.csv?raw';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import { defaultHidden, defaultKinds } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { parseCsv, parseSpeciesDictionary } from '../src/core/speciesDictionary';
@@ -70,7 +70,7 @@ describe('example species dictionary', () => {
   });
 
   it('describes every species of the default view', () => {
-    const graph = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+    const graph = buildGraph(mechanism, { activeKinds: defaultKinds(mechanism), hidden: defaultHidden(mechanism) });
     expect(graph.species.filter((node) => !map.has(node.name)).map((node) => node.name)).toEqual([]);
   });
 });

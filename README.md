@@ -97,7 +97,7 @@ Columns can be in any order, and all except `mechanism_name` can be left out. Sp
 ### Changing what is drawn
 
 - **Mechanism**
-  - **Reaction kinds** group the reactions by the letters their tags start with. Hover over a kind to see one of its reactions. J, R and H are ticked at the start.
+  - **Reaction kinds** group the reactions by the letters their tags start with. Hover over a kind to see one of its reactions. J and R are ticked at the start, or every kind if the mechanism has neither.
   - **Hidden species** are left out of the graph and appear as text on their reactions instead (e.g. `OH →`). By default these are the fixed species (`#DEFFIX`) and OH, HO2, NO, NO2, NO3 and O3: they react with almost everything and would pull the whole graph into one knot. In a very small mechanism, only the fixed species are hidden. Edit the list to change this; **Default** restores it, and an empty list shows everything.
 - **Layout**
   - **Start species on top** arranges the graph roughly top to bottom, from the start species to the products further down the chain.

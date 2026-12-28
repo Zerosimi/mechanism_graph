@@ -58,8 +58,8 @@ async function main() {
 
     await waitForSettled(page);
     await check('1-start', {
-      [SUMMARY]: 'example | 19 species · 30 reactions · 51 edges | Not drawn: 3 reactions with only hidden species',
-      [KINDS]: 'J (7)* R (25)* H (1)* E (6) D (4) TI (3) TO (3)',
+      [SUMMARY]: 'example | 19 species · 29 reactions · 49 edges | Not drawn: 3 reactions with only hidden species',
+      [KINDS]: 'J (7)* R (25)* H (1) E (6) D (4) TI (3) TO (3)',
       [value('hidden')]: 'H2O, H2, O2, CO2, M, EMISSION, DEPOSITION, TRANSPORT, OH, HO2, NO, NO2, NO3, O3',
       [value('hubs')]: 'CH3O2, HCHO, CO, CH3CO3',
       [text('selection')]: 'Nothing selected.',
@@ -86,7 +86,7 @@ async function main() {
     await act(page, setValue('search', 'CH4'), DETAILS_WAIT_MS);
     await check('4-emission-deposition', {
       [hidden('details')]: false,
-      [SUMMARY]: 'example | 19 species · 38 reactions · 59 edges | Not drawn: 5 reactions with only hidden species',
+      [SUMMARY]: 'example | 19 species · 37 reactions · 57 edges | Not drawn: 5 reactions with only hidden species',
       [LINKS]: 'R101 E001',
       [`[...document.querySelectorAll('#details > p:not(.summary)')].at(-1).textContent`]: 'other species',
     });
@@ -105,8 +105,8 @@ async function main() {
     await waitFor(page, `${SUMMARY} !== ${JSON.stringify(before)}`);
     await waitForSettled(page);
     await check('7-reloaded', {
-      [SUMMARY]: 'example | 19 species · 31 reactions · 53 edges | Not drawn: 3 reactions with only hidden species',
-      [KINDS]: 'J (7)* R (26)* H (1)* E (6) D (4) TI (3) TO (3)',
+      [SUMMARY]: 'example | 19 species · 30 reactions · 51 edges | Not drawn: 3 reactions with only hidden species',
+      [KINDS]: 'J (7)* R (26)* H (1) E (6) D (4) TI (3) TO (3)',
     });
 
     appendFileSync(join(folder, 'example.eqn'), BAD_REACTION);

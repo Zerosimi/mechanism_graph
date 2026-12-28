@@ -29,7 +29,7 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
 
 ## Reaction kinds and hidden species
 
-- **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J, R and H are ticked at the start, as far as the mechanism has them.
+- **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J (photolysis) and R (thermal reactions) are ticked at the start, as far as the mechanism has them. A mechanism with neither starts with every kind ticked, which can be over the size limit.
 - **Hidden species:** names separated by commas or spaces. Enter, or leaving the box, applies the list. An undeclared name shows an error under the box, and the graph stays as it was. An empty list draws every species.
 - **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest. In a small mechanism, where hiding them would leave fewer than 10 of the species that take part in reactions (`MIN_SPECIES_LEFT` in `src/core/defaults.ts`), the default hides the `#DEFFIX` species only.
 - **After a change:**
@@ -127,7 +127,6 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 ## Known limitations
 
 - The full graph of a large mechanism is a dense cloud. It becomes readable through highlighting, "hide the rest" and zooming in.
-- If a mechanism has no J, R or H reactions, the view starts empty until you tick a kind.
 - A mechanism whose default view is over the size limit starts with an empty panel header.
 - Kinds that link most species to a placeholder, such as emission or deposition, crowd the picture with one extra reaction per species.
 - With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.

@@ -1,7 +1,7 @@
 // Entry point: reads the mechanism, builds the graph and wires the panel in index.html to the
 // graph view. The mechanism is the one named on the command line (`npm run dev <stem>`).
 import { descText, eqnText, name as mechanismName, spcText } from 'virtual:mechanism';
-import { checkDrawnSize, defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
+import { checkDrawnSize, defaultHidden, defaultKinds, SUGGESTED_HUB_COUNT } from './core/defaults';
 import { buildGraph, speciesId, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
@@ -49,7 +49,7 @@ function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
   const dictionary = descText === null ? new Map<string, SpeciesInfo>() : parseSpeciesDictionary(descText, new Set(mechanism.species.keys()));
   setKeyColours(document.documentElement);
-  renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), new Set(DEFAULT_ACTIVE_KINDS));
+  renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), defaultKinds(mechanism));
   fillDefaultHidden(mechanism);
 
   const empty: MechanismGraph = { species: [], reactions: [], edges: [], omitted: [] };

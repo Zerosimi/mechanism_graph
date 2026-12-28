@@ -1,7 +1,7 @@
-// The default hidden list on a mechanism that lacks some of the default hubs, and on a small one,
-// and the limit on the size of a view.
+// The default kinds, the default hidden list on a mechanism that lacks some of the default hubs and
+// on a small one, and the limit on the size of a view.
 import { describe, expect, it } from 'vitest';
-import { checkDrawnSize, defaultHidden, MAX_DRAWN_NODES, MIN_SPECIES_LEFT } from '../src/core/defaults';
+import { checkDrawnSize, defaultHidden, defaultKinds, MAX_DRAWN_NODES, MIN_SPECIES_LEFT } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 
@@ -32,6 +32,18 @@ describe('defaultHidden', () => {
     const mechanism = mechanismWithChain(9);
     const graph = buildGraph(mechanism, { activeKinds: new Set(['R']), hidden: defaultHidden(mechanism) });
     expect(graph.species.map((node) => node.name)).toEqual(['O']);
+  });
+});
+
+describe('defaultKinds', () => {
+  it('ticks J and R as far as the mechanism has them', () => {
+    // Kinds R and C: C is left out, and the missing J is not added.
+    expect([...defaultKinds(mechanismWithChain(3))]).toEqual(['R']);
+  });
+
+  it('ticks every kind if the mechanism has neither J nor R', () => {
+    const mechanism = buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;', '<G1> A = B : k;\n<K1> B = A : k;\n<G2> B = A : k;');
+    expect([...defaultKinds(mechanism)]).toEqual(['G', 'K']);
   });
 });
 

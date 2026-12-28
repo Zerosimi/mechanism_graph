@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import { defaultHidden, defaultKinds } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { shortestRoutes } from '../src/core/path';
@@ -59,7 +59,7 @@ describe('shortestRoutes on the fixture', () => {
 
 describe('shortestRoutes on the example mechanism, default kinds and hidden list', () => {
   const mechanism = buildMechanism(spcText, eqnText);
-  const base = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+  const base = buildGraph(mechanism, { activeKinds: defaultKinds(mechanism), hidden: defaultHidden(mechanism) });
 
   it('CH4 -> HCHO: 2 steps through CH3O2; the 3-step route through CH3OOH is not lit', () => {
     const routes = shortestRoutes(base, 's:CH4', 's:HCHO', 5);

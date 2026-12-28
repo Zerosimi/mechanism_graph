@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
 import { lossPartners, speciesReactions } from '../src/core/details';
 import { buildMechanism } from '../src/core/mechanism';
 import type { Mechanism } from '../src/core/types';
@@ -47,9 +46,12 @@ describe('speciesReactions on the fixture', () => {
   });
 });
 
+/** The chemistry of the example: its kinds J, R and H, with the one H reaction. */
+const KINDS = ['J', 'R', 'H'];
+
 describe('speciesReactions on the example mechanism, kinds J, R, H', () => {
   const mechanism = buildMechanism(spcText, eqnText);
-  const of = (name: string) => tags(mechanism, name, DEFAULT_ACTIVE_KINDS);
+  const of = (name: string) => tags(mechanism, name, KINDS);
 
   it('CH4: lost in one reaction, also emitted', () => {
     expect(of('CH4')).toEqual({ loss: ['R101'], production: [], unticked: [['E', 1]] });
@@ -104,7 +106,7 @@ describe('lossPartners on made-up mechanisms', () => {
 
 describe('lossPartners on the example mechanism, kinds J, R, H', () => {
   const mechanism = buildMechanism(spcText, eqnText);
-  const of = (name: string) => partners(mechanism, name, DEFAULT_ACTIVE_KINDS);
+  const of = (name: string) => partners(mechanism, name, KINDS);
 
   it('HCHO: photolysed in J004a and J004b, and lost by OH in R105', () => {
     expect(of('HCHO')).toEqual({ groups: ['hv (2)', 'OH (1)'], more: 0 });

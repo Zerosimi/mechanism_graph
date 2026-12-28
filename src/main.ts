@@ -168,9 +168,10 @@ function selectNode(app: App, node: ViewNode | null): void {
   else select(app, node.kind === 'reaction' ? { kind: 'reaction', key: node.id } : { kind: 'species', key: node.name }, node);
 }
 
-/** A new selection, or none, also ends the path. */
+/** A new selection, or none, also ends the path. The search field shows the selected species. */
 function select(app: App, selected: Selection, node?: ViewNode): void {
   app.state.selected = selected;
+  input('search').value = selected?.kind === 'species' ? selected.key : '';
   app.state.target = null;
   input('path-to').value = '';
   updateHighlight(app);
@@ -234,7 +235,10 @@ function updateHighlight(app: App): void {
   const direction = directionBox.value as Direction;
   const depthBox = element('depth', HTMLSelectElement);
   const steps = Number(depthBox.value);
-  if (starts.length === 0) app.state.selected = null; // its node is no longer drawn
+  if (starts.length === 0 && selected) { // its node is no longer drawn
+    app.state.selected = null;
+    input('search').value = '';
+  }
   const path = findPath(app);
   directionBox.disabled = depthBox.disabled = path !== null;
   const lit = path?.routes ? onSplitGraph(path.routes.nodes, drawn)
@@ -242,8 +246,9 @@ function updateHighlight(app: App): void {
       : starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
   app.state.highlight = lit;
   element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.' : path ? pathMessage(path)
-    : `${selected?.key}: ${[...lit].filter((id) => id.startsWith('s:')).length} species nodes and `
-      + `${[...lit].filter((id) => id.startsWith('r:')).length} reactions lit (${directionBox.selectedOptions[0]?.text}, ${steps === Infinity ? 'all' : steps} steps).`;
+    : `${selected?.key}: ${counted([...lit].filter((id) => id.startsWith('s:')).length, 'species node')} and `
+      + `${counted([...lit].filter((id) => id.startsWith('r:')).length, 'reaction')} lit `
+      + `(${directionBox.selectedOptions[0]?.text}, ${steps === Infinity ? 'all steps' : counted(steps, 'step')}).`;
   renderDetails(element('details', HTMLElement), app.state.selected, {
     mechanism: app.mechanism, base: app.base, activeKinds: app.settings.activeKinds, dictionary: app.dictionary,
     onSelect: (selection) => select(app, selection, nodeOf(app, selection)),

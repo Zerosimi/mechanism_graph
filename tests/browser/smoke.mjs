@@ -69,7 +69,7 @@ async function main() {
 
     await act(page, setValue('search', 'CH4'), DETAILS_WAIT_MS);
     await check('2-ch4', {
-      [text('selection')]: 'CH4: 4 species nodes and 3 reactions lit (products, 2 steps).',
+      [text('selection')]: 'CH4: 2 species nodes and 1 reaction lit (both, 1 step).',
       [BLOCKS]: 'CH4 | CH₄ · methane | 16.04 g/mol · 1 C · O:C 0.00 · OSc −4.00 | alkane · anthropogenic and natural | SMILES C '
         + '| start species | Lost in 1 reaction | with OH (1) | Produced in 0 reactions | Not drawn (unticked kinds): E 1',
       [LINKS]: 'R101',

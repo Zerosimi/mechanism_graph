@@ -1,4 +1,4 @@
-#EQUATIONS {Example: simplified oxidation of methane, ethane and SO2}
+#EQUATIONS {Example: simplified oxidation of methane, ethane and SO2, and the radon tracer}
 
 // A small mechanism for testing and showing the app, not for simulations: the chemistry is
 // simplified and the rates are only names. Braces hold species that are left out of a reaction.
@@ -14,7 +14,7 @@
 
 // Inorganic reactions
 <R001> O1D + M = O + M : K_O1D_M ;
-<R002> O1D + H2O = 2 OH : K_O1D_H2O ;
+<R002> O1D + H2O = 2OH : K_O1D_H2O ;
 <R003> O + O2 + M = O3 + M : K_O_O2 ;
 <R004> NO + O3 = NO2 {+ O2} : K_NO_O3 ;
 <R005> NO + HO2 = NO2 + OH : K_NO_HO2 ;
@@ -25,7 +25,7 @@
 <R010> HO2 + HO2 = H2O2 {+ O2} : K_HO2_HO2 ;
 <R011> H2O2 + OH = HO2 {+ H2O} : K_H2O2_OH ;
 <R012> CO + OH {+ O2} = CO2 + HO2 : K_CO_OH ;
-<R013> SO2 + OH {+ O2 + H2O} = H2SO4 + HO2 : K_SO2_OH ;
+<R013> SO2 + OH {+ O2 + H2O} = H2SO4 + HO2 : K_SO2_OH ; // lumps the steps through HSO3 and SO3
 
 // Methane
 <R101> CH4 + OH {+ O2} = CH3O2 {+ H2O} : K_CH4_OH ;
@@ -33,6 +33,7 @@
 <R103> CH3O2 + HO2 = CH3OOH {+ O2} : K_CH3O2_HO2 ;
 <R104> CH3OOH + OH = 0.6 CH3O2 + 0.4 HCHO + 0.4 OH {+ H2O} : K_CH3OOH_OH ;
 <R105> HCHO + OH {+ O2} = CO + HO2 {+ H2O} : K_HCHO_OH ;
+//<R106> HCHO + HO2 = HOCH2O2 : K_HCHO_HO2 ;   {switched off: HOCH2O2 is not declared}
 
 // Ethane
 <R201> C2H6 + OH {+ O2} = C2H5O2 {+ H2O} : K_C2H6_OH ;
@@ -41,6 +42,9 @@
 <R204> CH3CO3 + NO {+ O2} = CH3O2 + CO2 + NO2 : K_CH3CO3_NO ;
 <R205> CH3CO3 + NO2 {+ M} = PAN {+ M} : K_CH3CO3_NO2 ;
 <R206> PAN {+ M} = CH3CO3 + NO2 {+ M} : K_PAN ;
+
+// Radioactive decay
+<R301> RN222 = PB210 : K_RN222 ;
 
 // Heterogeneous
 <H001> N2O5 {+ H2O} = 2 HNO3 : K_N2O5_het ;
@@ -51,6 +55,16 @@
 <E003> EMISSION = CO : E_CO ;
 <E004> EMISSION = NO : E_NO ;
 <E005> EMISSION = SO2 : E_SO2 ;
+<E006> EMISSION = RN222 : E_RN222 ;
 <D001> HNO3 = DEPOSITION : D_HNO3 ;
 <D002> H2SO4 = DEPOSITION : D_H2SO4 ;
 <D003> O3 = DEPOSITION : D_O3 ;
+<D004> PB210 = DEPOSITION : D_PB210 ;
+
+// Transport into and out of the box, not drawn at the start
+<TI001> TRANSPORT = O3 : T_O3 ;
+<TI002> TRANSPORT = CO : T_CO ;
+<TI003> TRANSPORT = PAN : T_PAN ;
+<TO001> O3 = TRANSPORT : T_O3 ;
+<TO002> CO = TRANSPORT : T_CO ;
+<TO003> PAN = TRANSPORT : T_PAN ;

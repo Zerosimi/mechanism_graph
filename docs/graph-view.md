@@ -6,16 +6,18 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
 
 - `src/core/` (no DOM):
   - `graph.ts`: `buildGraph` decides what is drawn, `reactionLabel` writes the text on a reaction.
-  - `defaults.ts`: the default kinds, hidden species and number of suggested hubs.
+  - `defaults.ts`: the default kinds, hidden species and number of suggested hubs, and the size limit of a view.
   - `neighbourhood.ts`: `neighbourhood` and `flowDepth`.
-  - `split.ts`: `splitHubs` and `suggestHubs`.
+  - `split.ts`: `splitHubs`, `suggestHubs`, and `onSplitGraph`, which maps lit ids onto a graph with split hubs.
+  - `path.ts`: `shortestRoutes` between two species.
   - `details.ts`: `speciesReactions` lists the reactions that lose and produce a species.
 - `src/view/`:
   - `graphView.ts` owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
   - `viewData.ts` turns the graph into the library's node and link objects.
   - `forces.ts` holds the flow and gravity forces.
-  - `appearance.ts` holds the colours, node sizes and label sprites.
+  - `appearance.ts` holds the colours, node sizes, label sprites and the photolysis diamond.
   - `legend.ts` writes the panel header and the kind checkboxes, `details.ts` the details panel.
+  - `text.ts` holds small text helpers shared by these files and `main.ts`.
 - `src/main.ts` reads the files, owns the state and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden species, `rebuild` after a change of split settings, and `updateHighlight` lights the selection and renders its details.
 
 ## What is drawn
@@ -28,13 +30,20 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
 
 ## Reaction kinds and hidden species
 
-- **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J, R and H are ticked at the start, as far as the mechanism has them.
+- **Reaction kinds:** one checkbox per kind in the `.eqn`, labelled with its number of reactions. Hovering shows the first reaction of the kind. J (photolysis) and R (thermal reactions) are ticked at the start, as far as the mechanism has them. A mechanism with neither starts with every kind ticked, which can be over the size limit.
 - **Hidden species:** names separated by commas or spaces. Enter, or leaving the box, applies the list. An undeclared name shows an error under the box, and the graph stays as it was. An empty list draws every species.
-- **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest.
+- **Default** restores the starting list: every `#DEFFIX` species, plus those of OH, HO2, NO, NO2, NO3 and O3 that the mechanism declares. These take part in so many reactions that, drawn as nodes, they connect almost everything and hide the structure of the rest. In a small mechanism, where hiding them would leave fewer than 10 of the species that take part in reactions (`MIN_SPECIES_LEFT` in `src/core/defaults.ts`), the default hides the `#DEFFIX` species only.
 - **After a change:**
   - Nodes keep their positions. A new node starts at the old position of its first neighbour that was drawn before, or where the simulation puts it if it has none.
   - The hub field takes new suggestions only if it still holds the last ones; a list you typed stays.
   - A selection whose node is no longer drawn is cleared.
+
+## Size limit
+
+- **One view draws at most 2,000 nodes**, species and reactions together (`MAX_DRAWN_NODES` in `src/core/defaults.ts`, checked by `checkDrawnSize`). The force layout computes every node in every frame, and larger views become too slow to explore.
+- **At the start**, a default view that is too large draws nothing. The error box gives its size, and the panel stays usable, so fewer kinds or more hidden species can bring it under the limit. The error box closes when they do.
+- **After a change of kinds or hidden species**, a view that is too large shows an error under the hidden list, and the graph stays as it was. The checkboxes and the list keep what you set.
+- **Split hubs** add one copy per reaction. If the copies make the view too large, an error shows under the hub field and the graph is drawn unsplit.
 
 ## Why this view
 
@@ -60,11 +69,20 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 
 ## Neighbourhoods and hub splitting
 
-- **One step** is species → reaction → species. "Products" follows the edges, "precursors" goes against them, and "both" is the union of the two.
+- **One step** is species → reaction → species. "Products" follows the edges, "precursors" goes against them, and "both" is the union of the two. The menus start at "both" and 1 step: the reactions that make and consume the selection, and their species.
 - **The selection** is kept by name, so it survives a rebuild. Selecting a species selects all of its copies.
 - **Hub splitting** replaces each listed hub by one copy per reaction it takes part in. A hub on both sides of a reaction gets one copy with both edges. If a listed name is not a species node, an error shows under the field and the graph is drawn unsplit.
 - **Splitting stops the spread at the hubs:** their copies light up, but the reactions behind them do not.
 - **Splitting is off at the start.** The hub field suggests the four species in the most drawn reactions.
+
+## Path between two species
+
+- **Path to** takes a species name, in any case. With a species selected, it lights every shortest route from the selection to that species instead of the neighbourhood. The direction and depth menus are greyed out while a path is shown.
+- **A route** follows the edges, reactant → reaction → product, and its length counts reaction steps. A node is on a shortest route if its distance from the start plus its distance to the target is the route length. Two breadth-first searches find all such nodes.
+- **Only drawn species connect.** Routes do not pass through hidden species, or the oxidants would link almost everything in one or two steps. Showing a hidden species again opens routes through it.
+- **Split hubs do not cut routes:** the search runs on the graph before splitting, and lights the copies of a hub that sit on a route reaction.
+- **Details panel:** the number of steps and routes, then at most 5 routes (`MAX_LISTED_ROUTES` in `src/main.ts`) with their species and reactions as links, then "+N more". Without a route it says so, and gives the length of the route the other way if there is one.
+- **The path ends** with any new selection (a click, a search, a link in the panel, Esc) and when the field is emptied. A target that is no longer drawn after a change of kinds or hidden species is dropped.
 
 ## Colours, labels and interaction
 
@@ -72,23 +90,30 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 | --- | --- |
 | Start species | large blue sphere, large bold label |
 | End species | large crimson sphere, large bold label |
-| Other species | light-grey sphere |
+| Other species | dark-grey sphere |
 | Copy of a split hub | small amber sphere; blue or crimson if the hub is a start or end species |
-| Reaction | small dark-grey sphere, labelled with its hidden species |
-| Loss edge (species → reaction) | vermillion |
+| Reaction | small light-grey sphere, labelled with its hidden species |
+| Photolysis reaction (`hv` among its reactants) | light-grey diamond, a little larger than other reactions so that its shape shows |
+| Loss edge (species → reaction; also a product with a negative coefficient) | vermillion |
 | Production edge (reaction → species) | teal |
 
 The colours are defined once, in `COLOURS` (`src/view/appearance.ts`), and the colour key reads them from there. They were chosen to stay distinguishable under simulated colour blindness.
 
+The diamond is an octahedron, which looks like a diamond from every side, in 3D and in 2D. It replaces the library's sphere, so the library's node colour does not reach it: `graphView.ts` colours and fades it itself on every restyle. Photolysis is read from the equation, not from the tag, so it is marked in any mechanism.
+
 - **Labels:** without a selection, "Label every species" switches the species labels. Reactions and hub copies are labelled only when a selection lights them. Start species, end species and species of interest always keep a large bold label, faded outside a selection.
 - **Hover:** a species shows its name, formula, common name, class and role; a reaction shows its tag and equation.
 - **Mouse:** drag to rotate, right-drag or shift-drag to pan, scroll to zoom. Click a node to select it and fly to it. Click the background or press Esc to clear the selection.
-- **Search** takes a full species name; upper and lower case do not matter.
+- **Search** takes a full species name; upper and lower case do not matter. The field shows the selected species however it was selected, and is empty when a reaction or nothing is selected.
 - **Hide the rest** shows only the lit nodes. **Particles** run along the lit edges in the reaction direction.
 
 ## Details panel
 
 - **Species:** its name, its description and derived quantities ([input-files.md](input-files.md)) and its role, then the reactions of the ticked kinds that lose and produce it, in file order. A species on both sides of a reaction is in both lists. A last line counts its reactions of unticked kinds.
+- **Loss summary:** under the losses, one line groups them by partner, e.g. `with hv (2) · OH (1)`.
+  - Partners are the other reactants as written, with `hv` for photolysis. A third body written as `+ M` counts; species in braces are KPP comments and do not.
+  - A self-reaction such as `HO2 + HO2` reads "itself", and a reaction without other reactants reads "no partner". A loss through a negative product has all reactants as partners.
+  - Groups with the most reactions come first, ties in file order, at most 5 (`MAX_PARTNER_GROUPS` in `src/view/details.ts`), then "+N more". Drawn partners are links and hidden ones are grey.
 - **Reaction:** its tag, its equation, its kind, its line in the `.eqn` and its rate expression. Drawn species are links and hidden ones are grey.
 - **Links** select the species or reaction, as a click on its node does. A link to a split hub flies to its first copy.
 
@@ -103,17 +128,19 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 ## Known limitations
 
 - The full graph of a large mechanism is a dense cloud. It becomes readable through highlighting, "hide the rest" and zooming in.
-- If a mechanism has no J, R or H reactions, the view starts empty until you tick a kind.
+- A mechanism whose default view is over the size limit starts with an empty panel header.
 - Kinds that link most species to a placeholder, such as emission or deposition, crowd the picture with one extra reaction per species.
 - With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.
+- A path lights its nodes, and an edge lights when both its ends do, so an edge between two route nodes can light even if it is on no route.
+- The shortest route counts reaction steps, not importance: without rates, a minor branch and the main channel weigh the same.
 - Flow depth counts from the nearest start species, so an end species can sit near the top under the flow pull.
 - Labels can overlap.
+- In a zoomed-out view of many nodes, a photolysis diamond is hard to tell from a reaction sphere; zoom in or select to see it.
 - Settings are not kept across a page reload.
 - Every change of kinds, hidden species or split settings restarts the layout, and the camera fits again when it settles, also if you rotated or zoomed by hand.
 - The layout runs for 15 s of real time, so it can differ between a fast and a slow machine.
 - After each change of highlight or display, the simulation ticks for another 15 s. This costs CPU but does not move nodes noticeably once the layout has settled.
 - The details panel has no history, and hidden species cannot be opened from it.
-- The selection line names a reaction by its internal id, e.g. `r:R1`.
-- Searching for the same name again after clearing the selection does nothing until the text changes.
+- The loss summary sees only partners written outside braces: `N2O5 {+ H2O} = 2 HNO3` reads "no partner".
 - The build is one script of about 1.8 MB.
 - Tested only in Chrome on macOS.

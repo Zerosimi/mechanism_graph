@@ -1,10 +1,12 @@
-// The moguntia numbers were counted independently with Python's csv module.
+// The numbers for the example mechanism were counted independently with Python's csv module.
 import { describe, expect, it } from 'vitest';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import dictionaryText from '../mechanisms/example.desc.csv?raw';
+import eqnText from '../mechanisms/example.eqn?raw';
+import spcText from '../mechanisms/example.spc?raw';
+import { defaultHidden, defaultKinds } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { parseCsv, parseSpeciesDictionary } from '../src/core/speciesDictionary';
-import { describeMoguntia, dictionaryText, eqnText, spcText } from './moguntiaFiles';
 
 const HEADER = 'mechanism_name,common_name,formula,class,origin,lumped,families,smiles,notes';
 const DECLARED = new Set(['ISOP', 'MVK']);
@@ -46,30 +48,29 @@ describe('parseSpeciesDictionary', () => {
   });
 });
 
-describeMoguntia('moguntia species dictionary', () => {
+describe('example species dictionary', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const map = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
 
-  it('has 96 entries, 4 of them without a formula, all saying whether they are lumped', () => {
-    expect(map.size).toBe(96);
-    expect([...map].filter(([, info]) => info.formula === '').map(([name]) => name).sort()).toEqual(['MACRNO3', 'MVKNO3', 'PB210', 'RN222']);
+  it('has 25 entries, 2 of them without a formula, all saying whether they are lumped', () => {
+    expect(map.size).toBe(25);
+    expect([...map].filter(([, info]) => info.formula === '').map(([name]) => name).sort()).toEqual(['PB210', 'RN222']);
     expect([...map].filter(([, info]) => info.lumped === null)).toEqual([]);
-    expect(map.get('PRV')).toEqual({
-      formula: 'C3H4O3', commonName: 'pyruvic acid', chemicalClass: 'carboxylic acid', origin: 'secondary', lumped: false, families: [], smiles: 'CC(=O)C(=O)O',
-      notes: 'From MVK and terpene ozonolysis; photolysis gives mainly CH3CHO and CO2',
+    expect(map.get('PAN')).toEqual({
+      formula: 'C2H3NO5', commonName: 'peroxyacetyl nitrate', chemicalClass: 'peroxy nitrate', origin: 'secondary', lumped: false, families: ['NOy'],
+      smiles: 'CC(=O)OO[N+](=O)[O-]', notes: 'NOx reservoir; decomposes when warm',
     });
     expect(map.get('NO2')?.families).toEqual(['NOx', 'NOy', 'Ox']);
   });
 
   it('uses a short list of classes', () => {
     expect(new Set([...map.values()].map((info) => info.chemicalClass))).toEqual(new Set([
-      'inorganic', 'organosulfur', 'radionuclide', 'alkane', 'alkene', 'alkyne', 'aromatic', 'terpene', 'carbonyl', 'alcohol', 'carboxylic acid',
-      'peroxy acid', 'epoxide', 'low-volatility organic', 'peroxy radical', 'acyl peroxy radical', 'hydroperoxide', 'organic nitrate', 'peroxy nitrate',
+      'inorganic', 'radionuclide', 'alkane', 'carbonyl', 'peroxy radical', 'acyl peroxy radical', 'hydroperoxide', 'peroxy nitrate',
     ]));
   });
 
   it('describes every species of the default view', () => {
-    const graph = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+    const graph = buildGraph(mechanism, { activeKinds: defaultKinds(mechanism), hidden: defaultHidden(mechanism) });
     expect(graph.species.filter((node) => !map.has(node.name)).map((node) => node.name)).toEqual([]);
   });
 });

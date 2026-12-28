@@ -10,7 +10,7 @@ The mechanism is chosen when the app is started: `npm run dev <stem>` serves it 
 
 No other file is read, including the `.kpp` file and files that the `.spc` includes.
 
-`mechanisms/example.*` is a small example with all three files. Its chemistry is simplified and its rates are only names, so it is for testing and showing the app, not for simulations. Git ignores every other file in `mechanisms/`.
+`mechanisms/example.*` is a small example with all three files. Its chemistry is simplified and its rates are only names, so it is for testing and showing the app, not for simulations. The tests check it against separate Python references, so after changing it, regenerate `tests/reference/example.*.txt` with the commands in the docstrings of `tests/reference/*.py`. Git ignores every other file in `mechanisms/`.
 
 ## The stem
 
@@ -66,12 +66,28 @@ A part is left out when its input is missing.
 - The plugin provides the module `virtual:mechanism` with `name`, `spcText`, `eqnText` and `descText` (null without a `.desc.csv`). `src/mechanism.d.ts` types it, and `src/main.ts` imports it.
 - In `npm run dev`, editing one of the files reloads the page with the new content, or with the error if the edit broke the file. The files are registered by their real path, so this also works through symlinked folders.
 
+## Publishing the example on GitHub Pages
+
+The example online is a build on the branch `gh-pages`, which holds nothing else. To update it after a change to the app, from the repository root:
+
+```sh
+npm run build example
+touch dist/.nojekyll    # GitHub Pages serves the files as they are, without Jekyll; the build removes this file
+git -C dist init -q -b gh-pages
+git -C dist add -A
+git -C dist commit -q -m "Build of the example"
+git -C dist push --force "$(git remote get-url origin)" gh-pages
+```
+
+`dist/` holds a repository of its own, which the main one ignores and the build keeps. Once, in the repository settings on GitHub, set Pages to deploy from the branch `gh-pages`, folder `/ (root)`.
+
 ## Known limitations
 
 - One mechanism per server or build. Showing another means restarting with another stem.
 - A `.desc.csv` created while the dev server runs is not picked up until it restarts.
 - Vite's command-line options, such as `--port`, cannot be passed.
-- The build uses absolute paths (`/assets/…`), so `dist/` must be served from the root of a site.
+- `dist/` must be served by a web server, from the root of a site or a folder: browsers do not run its script from a file opened on disk.
+- A build contains the full text of the mechanism files, so publishing it publishes the mechanism.
 - A malformed file is reported in the browser, not in the terminal, because the parser runs in the app.
 - The app does not check that the formula and the SMILES of a species agree with each other or with the composition in the `.spc`.
 - For a lumped species with a representative SMILES, OSc is the value of that structure.

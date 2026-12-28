@@ -3,7 +3,9 @@
 // and the workarounds the library needs. main.ts owns the state that these rules read.
 import ForceGraph3D, { type ForceGraph3DInstance } from '3d-force-graph';
 import type { Object3D, Sprite } from 'three';
-import { COLOURS, FADED, labelSprite, nodeColour, nodeSize, setFixedSize, setLabelText, withAlpha } from './appearance';
+import {
+  COLOURS, diamondMesh, FADED, labelSprite, nodeColour, nodeSize, setFixedSize, setLabelText, styleDiamond, withAlpha, type Diamond,
+} from './appearance';
 import { flowForce, gravityForce } from './forces';
 import type { ViewLink, ViewNode } from './viewData';
 
@@ -53,6 +55,8 @@ export class GraphView {
   private readonly options: ViewOptions;
   /** Label sprites by node id, so that a restyle can reach them. */
   private readonly labels = new Map<string, Sprite>();
+  /** Diamonds of photolysis reactions by node id, which the library does not colour. */
+  private readonly diamonds = new Map<string, Diamond>();
   /** Fit the camera once the layout settles: after new data and after a 2D/3D switch, unless it flew to a node since. */
   private fitOnStop = true;
 
@@ -65,8 +69,8 @@ export class GraphView {
       .nodeRelSize(NODE_REL_SIZE).nodeVal(nodeSize).nodeOpacity(1)
       .nodeColor((node) => nodeColour(node, this.isLit(node.id)))
       .nodeLabel((node) => node.tooltip)
-      .nodeThreeObjectExtend(true)
-      .nodeThreeObject((node) => this.makeLabel(node) as Object3D)
+      .nodeThreeObjectExtend((node) => !node.photolysis) // a photolysis diamond replaces the sphere
+      .nodeThreeObject((node) => this.makeObject(node) as Object3D)
       .nodeVisibility((node) => this.isVisible(node.id))
       .linkVisibility((link) => this.isVisible(endId(link.source)) && this.isVisible(endId(link.target)))
       .linkOpacity(1)
@@ -88,6 +92,7 @@ export class GraphView {
   /** Draws new data. Nodes start where their `x, y, z` say; the camera fits once the layout settles. */
   show(data: { nodes: ViewNode[]; links: ViewLink[] }): void {
     this.labels.clear();
+    this.diamonds.clear();
     this.fitOnStop = true;
     this.graph.graphData(data);
     this.options.onStatus('settling');
@@ -139,6 +144,8 @@ export class GraphView {
     for (const node of this.nodes()) {
       const sprite = this.labels.get(node.id);
       if (sprite) this.styleLabel(sprite, node);
+      const diamond = this.diamonds.get(node.id);
+      if (diamond) styleDiamond(diamond, node, this.isLit(node.id));
     }
     this.refreshPositions();
   }
@@ -165,9 +172,20 @@ export class GraphView {
     }, DIGEST_WAIT_MS);
   }
 
+  /** The label, which the library adds to its sphere; for a photolysis reaction, a diamond carrying the label. */
+  private makeObject(node: ViewNode): Object3D | undefined {
+    const label = this.makeLabel(node);
+    if (!node.photolysis) return label;
+    const diamond = diamondMesh(radius(node));
+    styleDiamond(diamond, node, this.isLit(node.id));
+    if (label) diamond.add(label);
+    this.diamonds.set(node.id, diamond);
+    return diamond;
+  }
+
   private makeLabel(node: ViewNode): Sprite | undefined {
     if (node.label === '') return undefined;
-    const sprite = labelSprite(node, Math.cbrt(nodeSize(node)) * NODE_REL_SIZE);
+    const sprite = labelSprite(node, radius(node));
     this.styleLabel(sprite, node);
     this.labels.set(node.id, sprite);
     return sprite;
@@ -214,6 +232,9 @@ export class GraphView {
     return this.state.highlight ? 1 : EDGE_ALPHA;
   }
 }
+
+/** Node radius in graph units, as three-forcegraph computes it for its spheres. */
+const radius = (node: ViewNode) => Math.cbrt(nodeSize(node)) * NODE_REL_SIZE;
 
 /** The id at one end of a link: the library replaces the id strings by the node objects. */
 const endId = (end: string | ViewNode) => (typeof end === 'string' ? end : end.id);

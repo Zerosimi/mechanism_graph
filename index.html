@@ -42,18 +42,19 @@
       <input id="search" class="wide" placeholder="Species name" aria-label="Select a species" />
       <div class="row">
         <select id="direction" aria-label="Direction">
-          <option value="down" selected>products</option>
+          <option value="down">products</option>
           <option value="up">precursors</option>
-          <option value="both">both</option>
+          <option value="both" selected>both</option>
         </select>
         <select id="depth" aria-label="Depth">
-          <option value="1">1 step</option>
-          <option value="2" selected>2 steps</option>
+          <option value="1" selected>1 step</option>
+          <option value="2">2 steps</option>
           <option value="3">3 steps</option>
           <option value="Infinity">all</option>
         </select>
         <label><input id="hide-rest" type="checkbox" /> hide the rest</label>
       </div>
+      <input id="path-to" class="wide" placeholder="Path to species" aria-label="Path from the selected species to this one" />
       <p id="selection" class="muted">Nothing selected.</p>
     </aside>
     <div id="info">
@@ -65,6 +66,7 @@
           <li><span class="swatch other"></span>Intermediate species</li>
           <li id="key-copy" hidden><span class="swatch copy"></span>Split hub<span class="hint">one copy per reaction</span></li>
           <li><span class="swatch reaction"></span>Reaction</li>
+          <li><span class="swatch photolysis"></span>Photolysis<span class="hint">hv among reactants</span></li>
         </ul>
         <h3 class="key-heading">Edges</h3>
         <ul>

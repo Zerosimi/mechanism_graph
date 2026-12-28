@@ -15,7 +15,8 @@ try {
 }
 
 console.log(`mechanism ${files.name}: ${[files.spc, files.eqn, files.desc ?? '(no .desc.csv)'].join(', ')}`);
-const config = { configFile: false, plugins: [mechanismPlugin(files)] };
+// Relative asset paths, so that dist/ also works from a subfolder of a site, as on GitHub Pages.
+const config = { configFile: false, base: './', plugins: [mechanismPlugin(files)] };
 if (command === 'dev') {
   const server = await createServer(config);
   await server.listen();

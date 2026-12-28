@@ -14,7 +14,8 @@ export interface SplitGraph extends MechanismGraph {
  */
 export function splitHubs(graph: MechanismGraph, hubs: Set<string>): SplitGraph {
   const hubNodes = new Map(graph.species.filter((node) => hubs.has(node.name)).map((node) => [node.id, node]));
-  const missing = [...hubs].filter((name) => ![...hubNodes.values()].some((node) => node.name === name));
+  const names = new Set(graph.species.map((node) => node.name));
+  const missing = [...hubs].filter((name) => !names.has(name));
   if (missing.length > 0) throw new Error(`cannot split ${missing.join(', ')}: not a species node in this view`);
   const copyOf = new Map<string, string>();
   const copies: SpeciesNode[] = [];
@@ -34,6 +35,19 @@ export function splitHubs(graph: MechanismGraph, hubs: Set<string>): SplitGraph 
   });
   const species = [...graph.species.filter((node) => !hubNodes.has(node.id)), ...copies];
   return { ...graph, species, edges, copyOf };
+}
+
+/**
+ * The ids of a split graph that stand for the given ids of its unsplit graph. A node that was
+ * not split keeps its id; a copy is in if both its hub and its reaction are.
+ */
+export function onSplitGraph(ids: Set<string>, split: SplitGraph): Set<string> {
+  const result = new Set<string>();
+  for (const { id } of [...split.species, ...split.reactions]) {
+    const hub = split.copyOf.get(id);
+    if (hub ? ids.has(hub) && ids.has(id.slice(hub.length + 1)) : ids.has(id)) result.add(id);
+  }
+  return result;
 }
 
 /**

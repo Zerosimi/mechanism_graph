@@ -1,4 +1,4 @@
-{Example: simplified oxidation of methane, ethane and SO2, see example.eqn}
+{Example: simplified oxidation of methane, ethane and SO2, and the radon tracer, see example.eqn}
 #include atoms
 
 #DEFVAR
@@ -25,6 +25,8 @@
     CH3CHO   = 2C + 4H + O ;
     CH3CO3   = 2C + 3H + 3O ;
     PAN      = 2C + 3H + N + 5O ;
+    RN222    = IGNORE ;   {radon-222}
+    PB210    = IGNORE ;   {lead-210}
 
 #DEFFIX
     H2O      = 2H + O ;
@@ -34,3 +36,4 @@
     M        = IGNORE ;   {any molecule of air}
     EMISSION   = IGNORE ;
     DEPOSITION = IGNORE ;
+    TRANSPORT  = IGNORE ;

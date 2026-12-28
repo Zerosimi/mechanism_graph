@@ -1,10 +1,12 @@
-// Expected moguntia counts come from an independent Python computation.
+// Expected counts for the example mechanism come from an independent Python computation.
 import { describe, expect, it } from 'vitest';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
-import { buildGraph, reactionLabel, type MechanismGraph } from '../src/core/graph';
+import eqnText from '../mechanisms/example.eqn?raw';
+import spcText from '../mechanisms/example.spc?raw';
+import { defaultHidden } from '../src/core/defaults';
+import { buildGraph, isReactionId, nameOf, reactionId, reactionLabel, speciesId, type MechanismGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
+import { splitHubs } from '../src/core/split';
 import type { Mechanism } from '../src/core/types';
-import { describeMoguntia, eqnText, spcText } from './moguntiaFiles';
 
 // SRC is only lost and END only produced. MID is on both sides of R3.
 // R4 has only hidden species. E1 is inactive unless E is switched on.
@@ -68,32 +70,52 @@ describe('buildGraph', () => {
     expect(all.omitted).toEqual([]);
   });
 
+  it('draws a product with a negative coefficient as a loss, once also if it is a reactant', () => {
+    // KPP: P is consumed beyond its reactant share, C is consumed although written as a product.
+    const mechanism = buildMechanism('#DEFVAR\nA = IGNORE ;\nB = IGNORE ;\nC = IGNORE ;\nP = IGNORE ;', '<R1> P + A = B - 0.5 P - 0.2 C : k;');
+    const graph = graphOf(mechanism, ['R'], []);
+    expect(graph.edges.map((edge) => edge.id)).toEqual(['s:P->r:R1', 's:A->r:R1', 's:C->r:R1', 'r:R1->s:B']);
+    expect(graph.species.map((node) => `${node.name} ${node.role}`)).toEqual(['P start', 'A start', 'C start', 'B end']);
+    expect(labels(graphOf(mechanism, ['R'], ['C']))).toEqual({ R1: 'C →' });
+  });
+
   it('throws on a hidden name that is not a species', () => {
     expect(() => graphOf(fixture, ['R'], ['OH', 'XX'])).toThrow('hidden species not declared in the .spc file: XX');
   });
 });
 
-describeMoguntia('moguntia graph', () => {
+describe('node ids', () => {
+  it('tell reactions from species and hub copies, and give back the name or tag', () => {
+    const copies = [...splitHubs(graphOf(fixture, ['J', 'R'], HIDDEN), new Set(['MID'])).copyOf.keys()];
+    expect(copies.length).toBeGreaterThan(0);
+    expect(copies.map(isReactionId)).toEqual(copies.map(() => false));
+    expect([speciesId('SRC'), reactionId('R1')].map(isReactionId)).toEqual([false, true]);
+    expect([nameOf(speciesId('SRC')), nameOf(reactionId('R1'))]).toEqual(['SRC', 'R1']);
+  });
+});
+
+describe('example mechanism graph', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const fixed = [...mechanism.species.values()].filter((s) => s.fixed).map((s) => s.name);
-  const ALL_KINDS = ['J', 'R', 'H', 'D', 'E', 'TI', 'TO'];
+  const CHEMISTRY = ['J', 'R', 'H'];
+  const ALL_KINDS = [...CHEMISTRY, 'E', 'D', 'TI', 'TO'];
 
   function counts(graph: MechanismGraph) {
     return [graph.species.length, graph.reactions.length, graph.edges.length, graph.omitted.length];
   }
 
-  it('default view: J+R+H with #DEFFIX and the hubs hidden', () => {
-    const graph = graphOf(mechanism, DEFAULT_ACTIVE_KINDS, defaultHidden(mechanism));
-    expect(counts(graph)).toEqual([89, 262, 734, 12]);
-    expect(graph.omitted).toEqual(['J003', 'J004', 'J005', 'R001', 'R002', 'R003', 'R006', 'R007', 'R008', 'R009', 'R020', 'H001']);
-    expect(graph.species.filter((node) => node.role === 'start')).toHaveLength(10);
-    expect(graph.species.filter((node) => node.role === 'end')).toHaveLength(5);
-    expect(graph.reactions.filter((node) => reactionLabel(node) === '')).toHaveLength(19);
+  it('J+R+H with #DEFFIX and the hubs hidden', () => {
+    const graph = graphOf(mechanism, CHEMISTRY, defaultHidden(mechanism));
+    expect(counts(graph)).toEqual([19, 30, 51, 3]);
+    expect(graph.omitted).toEqual(['R004', 'R005', 'R006']);
+    expect(graph.species.filter((node) => node.role === 'start')).toHaveLength(4);
+    expect(graph.species.filter((node) => node.role === 'end')).toHaveLength(3);
+    expect(graph.reactions.filter((node) => reactionLabel(node) === '')).toHaveLength(2);
   });
 
   it('other views', () => {
-    expect(counts(graphOf(mechanism, DEFAULT_ACTIVE_KINDS, fixed))).toEqual([95, 274, 1145, 0]);
-    expect(counts(graphOf(mechanism, ALL_KINDS, fixed))).toEqual([95, 613, 1484, 0]);
-    expect(counts(graphOf(mechanism, ALL_KINDS, []))).toEqual([102, 613, 1838, 0]);
+    expect(counts(graphOf(mechanism, CHEMISTRY, fixed))).toEqual([25, 33, 102, 0]);
+    expect(counts(graphOf(mechanism, ALL_KINDS, fixed))).toEqual([25, 49, 118, 0]);
+    expect(counts(graphOf(mechanism, ALL_KINDS, []))).toEqual([33, 49, 143, 0]);
   });
 });

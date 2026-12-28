@@ -33,7 +33,12 @@ describe('parseSpc', () => {
     expect(() => parseSpc('#DEFVAR\nNO = N + O')).toThrow(/line 2: expected 'NAME = composition ;'/);
   });
 
-  it('throws on an unsupported directive', () => {
-    expect(() => parseSpc('#DEFRAD\nNO = N + O ;')).toThrow(/line 1: unsupported directive '#DEFRAD'/);
+  it('accepts directives in any case', () => {
+    expect([...parseSpc('#INCLUDE atoms\n#DefVar\nNO = N + O ;\n#deffix\nM = IGNORE ;').values()].map((s) => [s.name, s.fixed])).toEqual([['NO', false], ['M', true]]);
+  });
+
+  it('throws on an unsupported directive, and suggests #DEFVAR for the old #DEFRAD', () => {
+    expect(() => parseSpc('#DEFVAR\n#LUMP\nNO = N + O ;')).toThrow(/^line 2: unsupported directive '#LUMP'$/);
+    expect(() => parseSpc('#DEFRAD\nNO = N + O ;')).toThrow("line 1: unsupported directive '#DEFRAD' (an old KPP section; did you mean #DEFVAR?)");
   });
 });

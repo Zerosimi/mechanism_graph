@@ -5,17 +5,18 @@ import type { ViewNode } from './viewData';
 /**
  * Blue for start and crimson for end species, amber for copies of split hubs, and two colours for
  * the edges: vermillion for loss (species → reaction) and teal for production (reaction →
- * species). Other species and reactions are grey. Every pair that must be told apart (the node
- * colours among each other, the two edge colours, an edge against a node colour) keeps an OKLab
- * ΔE ≥ 8 under simulated deuteranopia, protanopia and tritanopia (Machado et al. 2009).
+ * species). Other species are dark grey, so that species carry the weight, and reactions light
+ * grey. Every pair that must be told apart (the node colours among each other, the two edge
+ * colours, an edge against a node colour) keeps an OKLab ΔE ≥ 8 under simulated deuteranopia,
+ * protanopia and tritanopia (Machado et al. 2009).
  * The colour key in index.html reads these values as CSS variables (see setKeyColours).
  */
 export const COLOURS = {
   start: '#2166ac',
   end: '#b2182b',
-  other: '#a8a8a8',
+  other: '#5f5f5f',
   copy: '#e6a817',
-  reaction: '#5f5f5f',
+  reaction: '#a8a8a8',
   loss: '#d55e00',
   production: '#009988',
   background: '#f7f7f7',

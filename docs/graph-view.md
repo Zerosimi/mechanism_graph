@@ -79,9 +79,9 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 | --- | --- |
 | Start species | large blue sphere, large bold label |
 | End species | large crimson sphere, large bold label |
-| Other species | light-grey sphere |
+| Other species | dark-grey sphere |
 | Copy of a split hub | small amber sphere; blue or crimson if the hub is a start or end species |
-| Reaction | small dark-grey sphere, labelled with its hidden species |
+| Reaction | small light-grey sphere, labelled with its hidden species |
 | Loss edge (species → reaction; also a product with a negative coefficient) | vermillion |
 | Production edge (reaction → species) | teal |
 

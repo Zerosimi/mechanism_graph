@@ -2,6 +2,18 @@
 
 An interactive explorer for KPP chemical mechanisms. It draws a mechanism as a live 3D or 2D graph: species and reactions are nodes, and edges run reactant → reaction → product. It is a simpler, interaction-first take on [MEXPLORER](https://doi.org/10.5194/gmd-17-2419-2024) and runs entirely in the browser.
 
+## Contents
+
+- [Setup](#setup)
+- [Running](#running)
+- [Tests](#tests)
+- [Input files](#input-files)
+  - [Species descriptions](#species-descriptions)
+- [Using the app](#using-the-app)
+  - [Reading the graph](#reading-the-graph)
+  - [Exploring](#exploring)
+  - [Changing what is drawn](#changing-what-is-drawn)
+
 ## Setup
 
 Node 24 and Python come from a conda environment:

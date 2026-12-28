@@ -260,6 +260,8 @@ ul + .key-heading {
 .swatch.other { --fill: var(--colour-other); --size: 10px; }
 .swatch.copy { --fill: var(--colour-copy); --size: 8px; }
 .swatch.reaction { --fill: var(--colour-reaction); --size: 5px; }
+.swatch.photolysis { --fill: var(--colour-reaction); --size: 6px; }
+.swatch.photolysis::before { border-radius: 0; transform: rotate(45deg); }
 
 /* An edge: a line with an arrowhead in the reaction direction. */
 .edge::before {

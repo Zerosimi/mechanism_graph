@@ -71,7 +71,7 @@ async function main() {
     await check('2-ch4', {
       [text('selection')]: 'CH4: 4 species nodes and 3 reactions lit (products, 2 steps).',
       [BLOCKS]: 'CH4 | CH₄ · methane | 16.04 g/mol · 1 C · O:C 0.00 · OSc −4.00 | alkane · anthropogenic and natural | SMILES C '
-        + '| start species | Lost in 1 reaction | Produced in 0 reactions | Not drawn (unticked kinds): E 1',
+        + '| start species | Lost in 1 reaction | with OH (1) | Produced in 0 reactions | Not drawn (unticked kinds): E 1',
       [LINKS]: 'R101',
     });
 
@@ -88,7 +88,7 @@ async function main() {
       [hidden('details')]: false,
       [SUMMARY]: 'example | 19 species · 38 reactions · 59 edges | Not drawn: 5 reactions with only hidden species',
       [LINKS]: 'R101 E001',
-      [`document.querySelector('#details > p:last-of-type').textContent`]: 'other species',
+      [`[...document.querySelectorAll('#details > p:not(.summary)')].at(-1).textContent`]: 'other species',
     });
 
     await act(page, `${ESCAPE}; ${click('split')}`);

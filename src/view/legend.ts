@@ -2,6 +2,7 @@
 // graph) and the reaction-kind checkboxes. The colour key is static and lives in index.html.
 import type { MechanismGraph } from '../core/graph';
 import type { KindSummary } from '../core/mechanism';
+import { html } from './text';
 
 export function renderSummary(element: HTMLElement, name: string, graph: MechanismGraph): void {
   element.replaceChildren(
@@ -23,12 +24,4 @@ export function renderKinds(element: HTMLElement, kinds: KindSummary[], active: 
     label.prepend(box);
     return label;
   }));
-}
-
-/** An element with a class and text. Text is set as textContent, never parsed as HTML. */
-export function html<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = text;
-  return element;
 }

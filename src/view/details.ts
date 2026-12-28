@@ -2,18 +2,17 @@
 // reactions and species it connects to. Text is set as textContent, never parsed as HTML.
 import { lossPartners, speciesReactions, type PartnerGroup } from '../core/details';
 import { formulaQuantities } from '../core/formula';
-import { reactionId, type MechanismGraph } from '../core/graph';
+import { isReactionId, nameOf, type MechanismGraph } from '../core/graph';
 import type { Routes } from '../core/path';
 import type { SpeciesInfo } from '../core/speciesDictionary';
 import { carbonOxidationState, parseSmiles } from '../core/structure';
 import type { Mechanism, Reaction, Term } from '../core/types';
-import { html } from './legend';
-import { subscriptDigits } from './viewData';
+import { counted, html, subscriptDigits } from './text';
 
 /** Most partner groups in the loss summary of a species. */
 const MAX_PARTNER_GROUPS = 5;
 
-/** A species (all its copies) or one reaction, kept by name so that it survives a rebuild. */
+/** A species (all its copies) by name, or a reaction by tag, so that it survives a rebuild. */
 export type Selection = null | { kind: 'species' | 'reaction'; key: string };
 
 export interface DetailsContext {
@@ -44,9 +43,6 @@ export function renderDetails(element: HTMLElement, selected: Selection, context
   else element.replaceChildren(...(selected.kind === 'species' ? speciesDetails(selected.key, context) : reactionDetails(selected.key, context)));
 }
 
-/** "3 steps", "1 route". */
-export const counted = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
-
 /** The route length and number, then one line per route with its species and reaction tags as links. */
 function pathDetails({ from, to, routes, reverseSteps }: PathDetails, context: DetailsContext): HTMLElement[] {
   const heading = html('h2', '', `${from} → ${to}`);
@@ -57,9 +53,7 @@ function pathDetails({ from, to, routes, reverseSteps }: PathDetails, context: D
   const list = html('ul', '');
   for (const route of routes.routes) {
     const item = html('li', '');
-    item.append(...route.flatMap((id, i) => [i === 0 ? '' : ' → ', id.startsWith('r:')
-      ? link(id.slice(2), { kind: 'reaction', key: id }, context)
-      : link(id.slice(2), { kind: 'species', key: id.slice(2) }, context)]));
+    item.append(...route.flatMap((id, i) => [i === 0 ? '' : ' → ', link({ kind: isReactionId(id) ? 'reaction' : 'species', key: nameOf(id) }, context)]));
     list.append(item);
   }
   const more = routes.count - routes.routes.length;
@@ -127,12 +121,12 @@ function signed(value: number): string {
 
 /** "Lost in 3 reactions", the summary if any, then one line per reaction: its tag as a link and its equation. */
 function reactionList(title: string, reactions: Reaction[], context: DetailsContext, summary: HTMLElement[] = []): HTMLElement[] {
-  const heading = html('h3', '', `${title} ${reactions.length} ${reactions.length === 1 ? 'reaction' : 'reactions'}`);
+  const heading = html('h3', '', `${title} ${counted(reactions.length, 'reaction')}`);
   if (reactions.length === 0) return [heading];
   const list = html('ul', '');
   for (const reaction of reactions) {
     const item = html('li', '');
-    item.append(link(reaction.tag, { kind: 'reaction', key: reactionId(reaction.tag) }, context), ` ${reaction.equation}`);
+    item.append(link({ kind: 'reaction', key: reaction.tag }, context), ` ${reaction.equation}`);
     list.append(item);
   }
   return [heading, ...summary, list];
@@ -151,7 +145,7 @@ function lossSummary(name: string, loss: Reaction[], context: DetailsContext): H
 /** "O2 + M (1)": drawn partners as links, hidden ones muted; the species itself is "itself". */
 function partnerGroup({ partners, count }: PartnerGroup, name: string, drawn: Set<string>, context: DetailsContext): (Node | string)[] {
   const names = partners.map((partner) => (partner === 'hv' ? 'hv' : partner === name ? 'itself'
-    : drawn.has(partner) ? link(partner, { kind: 'species', key: partner }, context) : hiddenName(partner)));
+    : drawn.has(partner) ? link({ kind: 'species', key: partner }, context) : hiddenName(partner)));
   return [...(names.length === 0 ? ['no partner'] : names.flatMap((part, i) => (i === 0 ? [part] : [' + ', part]))), ` (${count})`];
 }
 
@@ -160,9 +154,9 @@ function drawnNames(context: DetailsContext): Set<string> {
   return new Set(context.base.species.map((species) => species.name));
 }
 
-function reactionDetails(id: string, context: DetailsContext): HTMLElement[] {
-  const node = context.base.reactions.find((reaction) => reaction.id === id);
-  if (!node) throw new Error(`details: ${id} is not a reaction node in this view`);
+function reactionDetails(tag: string, context: DetailsContext): HTMLElement[] {
+  const node = context.base.reactions.find((reaction) => reaction.reaction.tag === tag);
+  if (!node) throw new Error(`details: ${tag} is not a reaction node in this view`);
   const { reaction } = node;
   const drawn = drawnNames(context);
   const equation = html('p', '');
@@ -187,7 +181,7 @@ function side(prefix: string[], terms: Term[], drawn: Set<string>, context: Deta
         sign: term.coefficient < 0 ? '-' : '+',
         nodes: [
           size === 1 ? '' : `${size} `,
-          drawn.has(term.species) ? link(term.species, { kind: 'species', key: term.species }, context) : hiddenName(term.species),
+          drawn.has(term.species) ? link({ kind: 'species', key: term.species }, context) : hiddenName(term.species),
         ],
       };
     }),
@@ -195,8 +189,9 @@ function side(prefix: string[], terms: Term[], drawn: Set<string>, context: Deta
   return parts.flatMap(({ sign, nodes }, i) => (i === 0 ? [sign === '-' ? '- ' : '', ...nodes] : [` ${sign} `, ...nodes]));
 }
 
-function link(text: string, selection: Selection, context: DetailsContext): HTMLButtonElement {
-  const button = html('button', 'link', text);
+/** A button that selects a species or reaction, labelled with its name or tag. */
+function link(selection: NonNullable<Selection>, context: DetailsContext): HTMLButtonElement {
+  const button = html('button', 'link', selection.key);
   button.type = 'button';
   button.addEventListener('click', () => context.onSelect(selection));
   return button;

@@ -1,7 +1,7 @@
 // Smoke test of the whole app in headless Chrome, on a copy of the example mechanism. Starts
 // `npm run dev` on the copy, drives Chrome over the DevTools protocol (Node's built-in WebSocket,
 // no extra dependencies) and compares the panel texts with the expected values: the first view,
-// a selected species and reaction, more kinds, split hubs, 2D, and a reload after the .eqn is
+// a selected species, a path and a reaction, more kinds, split hubs, 2D, and a reload after the .eqn is
 // edited, first with a new reaction and then with an error. Chrome draws WebGL in software
 // (SwiftShader), so no graphics card is needed. Expected numbers are those of tests/*.test.ts.
 //
@@ -39,10 +39,10 @@ const BAD_REACTION = '<R998> CH4 + XYZ = HCHO : K_TEST ;\n';
 async function main() {
   const [chromePath, screenshots] = process.argv.slice(2);
   if (!chromePath) throw new Error('usage: npm run test:browser -- <chrome-executable> [screenshot-folder]');
-  const folder = mkdtempSync(join(tmpdir(), 'kpp-smoke-'));
+  const folder = mkdtempSync(join(tmpdir(), 'mechanism_graph-smoke-'));
   for (const ext of ['spc', 'eqn', 'desc.csv']) copyFileSync(`mechanisms/example.${ext}`, join(folder, `example.${ext}`));
   const server = spawn('node', ['scripts/vite.mjs', 'dev', join(folder, 'example')]);
-  const profile = mkdtempSync(join(tmpdir(), 'kpp-smoke-chrome-'));
+  const profile = mkdtempSync(join(tmpdir(), 'mechanism_graph-smoke-chrome-'));
   const chrome = spawn(chromePath, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-first-run', '--no-default-browser-check', 'about:blank']);
   const results = [];
@@ -58,8 +58,9 @@ async function main() {
 
     await waitForSettled(page);
     await check('1-start', {
-      [SUMMARY]: 'example | 19 species · 30 reactions · 51 edges | Not drawn: 3 reactions with only hidden species',
-      [KINDS]: 'J (7)* R (25)* H (1)* E (6) D (4) TI (3) TO (3)',
+      [SUMMARY]: 'example | 19 species · 29 reactions · 49 edges | Not drawn: 3 reactions with only hidden species',
+      [KINDS]: 'J (7)* R (25)* H (1) E (6) D (4) TI (3) TO (3)',
+      ['document.title']: 'example · mechanism_graph',
       [value('hidden')]: 'H2O, H2, O2, CO2, M, EMISSION, DEPOSITION, TRANSPORT, OH, HO2, NO, NO2, NO3, O3',
       [value('hubs')]: 'CH3O2, HCHO, CO, CH3CO3',
       [text('selection')]: 'Nothing selected.',
@@ -75,18 +76,26 @@ async function main() {
       [LINKS]: 'R101',
     });
 
+    await act(page, setValue('path-to', 'hcho'), DETAILS_WAIT_MS);
+    await check('2b-path', {
+      [text('selection')]: 'CH4 → HCHO: 2 steps, 1 route.',
+      [LINKS]: 'CH4 R101 CH3O2 R102 HCHO',
+    });
+
     await act(page, followLink('R101'), DETAILS_WAIT_MS);
     await check('3-r101', {
+      [text('selection')]: 'R101: 2 species nodes and 3 reactions lit (both, 1 step).',
       [BLOCKS]: 'R101 | CH4 + OH = CH3O2 | kind R · line 31 of the .eqn · rate K_CH4_OH',
       [LINKS]: 'CH4 CH3O2',
     });
 
     await act(page, `${ESCAPE}; ${kind('E')}; ${kind('D')}`);
     await waitForSettled(page);
-    await act(page, setValue('search', 'CH4'), DETAILS_WAIT_MS);
+    await act(page, setValue('search', 'ch4'), DETAILS_WAIT_MS);
     await check('4-emission-deposition', {
+      [value('search')]: 'CH4',
       [hidden('details')]: false,
-      [SUMMARY]: 'example | 19 species · 38 reactions · 59 edges | Not drawn: 5 reactions with only hidden species',
+      [SUMMARY]: 'example | 19 species · 37 reactions · 57 edges | Not drawn: 5 reactions with only hidden species',
       [LINKS]: 'R101 E001',
       [`[...document.querySelectorAll('#details > p:not(.summary)')].at(-1).textContent`]: 'other species',
     });
@@ -105,8 +114,8 @@ async function main() {
     await waitFor(page, `${SUMMARY} !== ${JSON.stringify(before)}`);
     await waitForSettled(page);
     await check('7-reloaded', {
-      [SUMMARY]: 'example | 19 species · 31 reactions · 53 edges | Not drawn: 3 reactions with only hidden species',
-      [KINDS]: 'J (7)* R (26)* H (1)* E (6) D (4) TI (3) TO (3)',
+      [SUMMARY]: 'example | 19 species · 30 reactions · 51 edges | Not drawn: 3 reactions with only hidden species',
+      [KINDS]: 'J (7)* R (26)* H (1) E (6) D (4) TI (3) TO (3)',
     });
 
     appendFileSync(join(folder, 'example.eqn'), BAD_REACTION);

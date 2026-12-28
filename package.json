@@ -1,7 +1,13 @@
 {
-  "name": "kpp-mechanism-graph",
+  "name": "mechanism_graph",
+  "description": "Interactive explorer for KPP chemical mechanisms, drawn as a graph of species and reactions",
+  "license": "MIT",
+  "repository": "github:Zerosimi/mechanism_graph",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "node scripts/vite.mjs dev",
     "build": "tsc --noEmit && node scripts/vite.mjs build",

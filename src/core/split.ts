@@ -14,7 +14,8 @@ export interface SplitGraph extends MechanismGraph {
  */
 export function splitHubs(graph: MechanismGraph, hubs: Set<string>): SplitGraph {
   const hubNodes = new Map(graph.species.filter((node) => hubs.has(node.name)).map((node) => [node.id, node]));
-  const missing = [...hubs].filter((name) => ![...hubNodes.values()].some((node) => node.name === name));
+  const names = new Set(graph.species.map((node) => node.name));
+  const missing = [...hubs].filter((name) => !names.has(name));
   if (missing.length > 0) throw new Error(`cannot split ${missing.join(', ')}: not a species node in this view`);
   const copyOf = new Map<string, string>();
   const copies: SpeciesNode[] = [];

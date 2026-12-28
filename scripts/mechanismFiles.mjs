@@ -48,7 +48,7 @@ export function mechanismModule(name, spcText, eqnText, descText) {
 export function mechanismPlugin(files) {
   const resolved = `\0${VIRTUAL_ID}`;
   return {
-    name: 'kpp-mechanism',
+    name: 'mechanism_graph',
     resolveId: (id) => (id === VIRTUAL_ID ? resolved : null),
     load(id) {
       if (id !== resolved) return null;

@@ -52,6 +52,16 @@ export function reactionId(tag: string): string {
   return `r:${tag}`;
 }
 
+/** True for the id of a reaction node, false for a species node or a copy of a split hub. */
+export function isReactionId(id: string): boolean {
+  return id.startsWith('r:');
+}
+
+/** The species name or reaction tag in an id from speciesId or reactionId (not a hub copy's). */
+export function nameOf(id: string): string {
+  return id.slice(2);
+}
+
 /**
  * Build the graph of the active reactions. Hidden species get no node and no edges.
  * Start and end species are classified on all active reactions, hidden ones included.

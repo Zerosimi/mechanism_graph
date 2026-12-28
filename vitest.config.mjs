@@ -1,4 +1,4 @@
-// Vitest runs only the tests in tests/. verification/ holds evidence for human review, not tests.
+// Vitest runs only the tests in tests/.
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({

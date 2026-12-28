@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import dictionaryText from '../mechanisms/example.desc.csv?raw';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import { defaultHidden } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { flowDepth } from '../src/core/neighbourhood';
@@ -14,9 +14,12 @@ import { toViewData, type ViewNode } from '../src/view/viewData';
 
 const position = (node: ViewNode | undefined) => node && [node.x, node.y, node.z];
 
+/** The chemistry of the example: its kinds J, R and H, with the one H reaction. */
+const KINDS = ['J', 'R', 'H'];
+
 describe('toViewData on the example mechanism', () => {
   const mechanism = buildMechanism(spcText, eqnText);
-  const base = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+  const base = buildGraph(mechanism, { activeKinds: new Set(KINDS), hidden: defaultHidden(mechanism) });
   const depth = flowDepth(base);
   const dictionary = parseSpeciesDictionary(dictionaryText, new Set(mechanism.species.keys()));
   const HUBS = new Set(['CH3O2', 'HCHO', 'CO', 'CH3CO3']);
@@ -71,7 +74,7 @@ describe('toViewData on the example mechanism', () => {
     // Switch D on and show O3. <D001> HNO3 = DEPOSITION is new, HNO3 was drawn before.
     // <D003> O3 = DEPOSITION is new, and so is O3, its only drawn neighbour.
     const hidden = new Set([...defaultHidden(mechanism)].filter((name) => name !== 'O3'));
-    const wider = buildGraph(mechanism, { activeKinds: new Set([...DEFAULT_ACTIVE_KINDS, 'D']), hidden });
+    const wider = buildGraph(mechanism, { activeKinds: new Set([...KINDS, 'D']), hidden });
     const rebuilt = new Map(toViewData(wider, new Map(), flowDepth(wider), dictionary, placed).nodes.map((node) => [node.id, node]));
     expect([old.has('r:D001'), old.has('s:HNO3'), old.has('r:D003'), old.has('s:O3')]).toEqual([false, true, false, false]);
     expect(position(rebuilt.get('r:D001'))).toEqual(position(old.get('s:HNO3')));

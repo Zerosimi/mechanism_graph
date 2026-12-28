@@ -1,8 +1,8 @@
 // Entry point: reads the mechanism, builds the graph and wires the panel in index.html to the
 // graph view. The mechanism is the one named on the command line (`npm run dev <stem>`).
 import { descText, eqnText, name as mechanismName, spcText } from 'virtual:mechanism';
-import { checkDrawnSize, defaultHidden, DEFAULT_ACTIVE_KINDS, SUGGESTED_HUB_COUNT } from './core/defaults';
-import { buildGraph, speciesId, type GraphSettings, type MechanismGraph } from './core/graph';
+import { checkDrawnSize, defaultHidden, defaultKinds, SUGGESTED_HUB_COUNT } from './core/defaults';
+import { buildGraph, isReactionId, speciesId, type GraphSettings, type MechanismGraph } from './core/graph';
 import { buildMechanism, reactionKinds } from './core/mechanism';
 import { flowDepth, neighbourhood, type Direction } from './core/neighbourhood';
 import { shortestRoutes } from './core/path';
@@ -10,9 +10,10 @@ import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictiona
 import { onSplitGraph, splitHubs, suggestHubs, type SplitGraph } from './core/split';
 import type { Mechanism } from './core/types';
 import { setKeyColours } from './view/appearance';
-import { counted, renderDetails, type PathDetails, type Selection } from './view/details';
+import { renderDetails, type PathDetails, type Selection } from './view/details';
 import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
+import { counted } from './view/text';
 import { toViewData, type ViewNode } from './view/viewData';
 import './view/style.css';
 
@@ -48,8 +49,9 @@ interface App {
 function main(): void {
   const mechanism = buildMechanism(spcText, eqnText);
   const dictionary = descText === null ? new Map<string, SpeciesInfo>() : parseSpeciesDictionary(descText, new Set(mechanism.species.keys()));
+  document.title = `${mechanismName} · mechanism_graph`;
   setKeyColours(document.documentElement);
-  renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), new Set(DEFAULT_ACTIVE_KINDS));
+  renderKinds(element('kinds', HTMLElement), reactionKinds(mechanism), defaultKinds(mechanism));
   fillDefaultHidden(mechanism);
 
   const empty: MechanismGraph = { species: [], reactions: [], edges: [], omitted: [] };
@@ -165,7 +167,7 @@ function setInterest(app: App): void {
 /** A click on a node selects its species (all copies) or its reaction; a click elsewhere clears. */
 function selectNode(app: App, node: ViewNode | null): void {
   if (!node) select(app, null);
-  else select(app, node.kind === 'reaction' ? { kind: 'reaction', key: node.id } : { kind: 'species', key: node.name }, node);
+  else select(app, { kind: node.kind === 'reaction' ? 'reaction' : 'species', key: node.name }, node);
 }
 
 /** A new selection, or none, also ends the path. The search field shows the selected species. */
@@ -178,22 +180,32 @@ function select(app: App, selected: Selection, node?: ViewNode): void {
   if (node) app.view.flyTo(node);
 }
 
+/** The name of the drawn species written as `text`, in any case; undefined if there is none. */
+function speciesNamed(app: App, text: string): string | undefined {
+  return app.base.species.find((species) => species.name.toLowerCase() === text.trim().toLowerCase())?.name;
+}
+
+/** Selects the species named in the search field and flies to it (its first copy if split). */
 function search(app: App, text: string): void {
-  const node = app.view.nodes().find((n) => n.kind !== 'reaction' && n.name.toLowerCase() === text.trim().toLowerCase());
-  if (node) select(app, { kind: 'species', key: node.name }, node);
-  else element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
+  const name = speciesNamed(app, text);
+  if (!name) {
+    element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
+    return;
+  }
+  const selection = { kind: 'species', key: name } as const;
+  select(app, selection, nodeOf(app, selection));
 }
 
 /** Sets the species the path leads to, by name in any case; an empty field ends the path. */
 function setTarget(app: App, text: string): void {
   const name = text.trim();
-  const node = app.base.species.find((species) => species.name.toLowerCase() === name.toLowerCase());
+  const target = speciesNamed(app, name);
   const { selected } = app.state;
   const problem = name === '' ? ''
-    : !node ? `No species '${name}' in this view.`
+    : !target ? `No species '${name}' in this view.`
       : selected?.kind !== 'species' ? 'Select a species first: the path starts there.'
-        : node.name === selected.key ? 'The path needs two different species.' : '';
-  app.state.target = node && problem === '' ? node.name : null;
+        : target === selected.key ? 'The path needs two different species.' : '';
+  app.state.target = target && problem === '' ? target : null;
   updateHighlight(app);
   if (problem) element('selection', HTMLElement).textContent = problem;
 }
@@ -229,12 +241,10 @@ function pathMessage({ from, to, routes }: PathDetails): string {
 function updateHighlight(app: App): void {
   const { selected, drawn } = app.state;
   const starts = !selected ? [] : selected.kind === 'reaction'
-    ? drawn.reactions.filter((r) => r.id === selected.key).map((r) => r.id)
+    ? drawn.reactions.filter((r) => r.reaction.tag === selected.key).map((r) => r.id)
     : drawn.species.filter((s) => s.name === selected.key).map((s) => s.id);
   const directionBox = element('direction', HTMLSelectElement);
-  const direction = directionBox.value as Direction;
   const depthBox = element('depth', HTMLSelectElement);
-  const steps = Number(depthBox.value);
   if (starts.length === 0 && selected) { // its node is no longer drawn
     app.state.selected = null;
     input('search').value = '';
@@ -243,12 +253,9 @@ function updateHighlight(app: App): void {
   directionBox.disabled = depthBox.disabled = path !== null;
   const lit = path?.routes ? onSplitGraph(path.routes.nodes, drawn)
     : path ? new Set(drawn.species.filter((s) => s.name === path.from || s.name === path.to).map((s) => s.id)) // no route: the two species, all copies
-      : starts.length > 0 ? neighbourhood(drawn, starts, direction, steps) : null;
+      : starts.length > 0 ? neighbourhood(drawn, starts, directionBox.value as Direction, Number(depthBox.value)) : null;
   app.state.highlight = lit;
-  element('selection', HTMLElement).textContent = !lit ? 'Nothing selected.' : path ? pathMessage(path)
-    : `${selected?.key}: ${counted([...lit].filter((id) => id.startsWith('s:')).length, 'species node')} and `
-      + `${counted([...lit].filter((id) => id.startsWith('r:')).length, 'reaction')} lit `
-      + `(${directionBox.selectedOptions[0]?.text}, ${steps === Infinity ? 'all steps' : counted(steps, 'step')}).`;
+  element('selection', HTMLElement).textContent = selectionMessage(app.state.selected, lit, path);
   renderDetails(element('details', HTMLElement), app.state.selected, {
     mechanism: app.mechanism, base: app.base, activeKinds: app.settings.activeKinds, dictionary: app.dictionary,
     onSelect: (selection) => select(app, selection, nodeOf(app, selection)),
@@ -256,10 +263,24 @@ function updateHighlight(app: App): void {
   app.view.restyle();
 }
 
+/**
+ * The line under Explore: the path if there is one, else what is lit, e.g.
+ * "CH4: 2 species nodes and 1 reaction lit (both, 1 step)."; a hub copy counts as a species node.
+ */
+function selectionMessage(selected: Selection, lit: Set<string> | null, path: PathDetails | null): string {
+  if (!selected || !lit) return 'Nothing selected.';
+  if (path) return pathMessage(path);
+  const reactions = [...lit].filter(isReactionId).length;
+  const direction = element('direction', HTMLSelectElement).selectedOptions[0]?.text;
+  const steps = Number(element('depth', HTMLSelectElement).value);
+  return `${selected.key}: ${counted(lit.size - reactions, 'species node')} and ${counted(reactions, 'reaction')} lit `
+    + `(${direction}, ${steps === Infinity ? 'all steps' : counted(steps, 'step')}).`;
+}
+
 /** The node to fly to for a selection: the reaction, or the species (its first copy if split). */
 function nodeOf(app: App, selected: Selection): ViewNode | undefined {
   if (!selected) return undefined;
-  return app.view.nodes().find((node) => (selected.kind === 'reaction' ? node.id === selected.key : node.kind !== 'reaction' && node.name === selected.key));
+  return app.view.nodes().find((node) => node.name === selected.key && (node.kind === 'reaction') === (selected.kind === 'reaction'));
 }
 
 /** The names in a text field, separated by commas or spaces. */

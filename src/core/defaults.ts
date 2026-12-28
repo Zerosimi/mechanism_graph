@@ -1,8 +1,15 @@
 // Default view settings. The panel starts from them; kinds and the hidden list are editable there.
 import type { Mechanism } from './types';
 
-/** Reaction kinds drawn by default: photolysis, thermal and heterogeneous reactions. */
-export const DEFAULT_ACTIVE_KINDS = ['J', 'R', 'H'];
+/** Reaction kinds drawn by default: photolysis and thermal reactions. */
+export const DEFAULT_ACTIVE_KINDS = ['J', 'R'];
+
+/** The DEFAULT_ACTIVE_KINDS that the mechanism has, or all its kinds if it has none of them. */
+export function defaultKinds(mechanism: Mechanism): Set<string> {
+  const kinds = [...new Set(mechanism.reactions.map((reaction) => reaction.kind))];
+  const found = DEFAULT_ACTIVE_KINDS.filter((kind) => kinds.includes(kind));
+  return new Set(found.length > 0 ? found : kinds);
+}
 
 /** Hub species hidden by default, in addition to every #DEFFIX species. */
 export const DEFAULT_HIDDEN_HUBS = ['OH', 'HO2', 'NO', 'NO2', 'NO3', 'O3'];

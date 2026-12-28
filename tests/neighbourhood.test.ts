@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
+import { defaultHidden } from '../src/core/defaults';
 import { buildGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
 import { flowDepth, neighbourhood } from '../src/core/neighbourhood';
@@ -93,9 +93,9 @@ describe('suggestHubs', () => {
   });
 });
 
-describe('example mechanism, default view', () => {
+describe('example mechanism, kinds J, R, H and the default hidden list', () => {
   const mechanism = buildMechanism(spcText, eqnText);
-  const graph = buildGraph(mechanism, { activeKinds: new Set(DEFAULT_ACTIVE_KINDS), hidden: defaultHidden(mechanism) });
+  const graph = buildGraph(mechanism, { activeKinds: new Set(['J', 'R', 'H']), hidden: defaultHidden(mechanism) });
   const split = splitHubs(graph, new Set(['CH3O2', 'HCHO', 'CO', 'CH3CO3']));
   const count = (ids: Set<string>) => [ids.size, [...ids].filter((id) => id.startsWith('s:')).length];
 

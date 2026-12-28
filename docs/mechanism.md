@@ -32,7 +32,7 @@ The app reads a KPP species file (`.spc`) and equation file (`.eqn`) into the mo
 
 ## Reaction kinds
 
-The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, `TI001` has kind `TI`. The app gives the letters no meaning of their own, except that J, R and H are drawn at the start. Numbered reactions all have kind `R`, so the kinds cannot filter them.
+The kind of a reaction is the leading letters of its tag: `J001a` has kind `J`, `TI001` has kind `TI`. The app gives the letters no meaning of their own, except that J and R are drawn at the start, or every kind if the mechanism has neither. Numbered reactions all have kind `R`, so the kinds cannot filter them.
 
 ## Start and end species
 

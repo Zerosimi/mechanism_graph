@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import eqnText from '../mechanisms/example.eqn?raw';
 import spcText from '../mechanisms/example.spc?raw';
-import { defaultHidden, DEFAULT_ACTIVE_KINDS } from '../src/core/defaults';
-import { buildGraph, reactionLabel, type MechanismGraph } from '../src/core/graph';
+import { defaultHidden } from '../src/core/defaults';
+import { buildGraph, isReactionId, nameOf, reactionId, reactionLabel, speciesId, type MechanismGraph } from '../src/core/graph';
 import { buildMechanism } from '../src/core/mechanism';
+import { splitHubs } from '../src/core/split';
 import type { Mechanism } from '../src/core/types';
 
 // SRC is only lost and END only produced. MID is on both sides of R3.
@@ -83,17 +84,28 @@ describe('buildGraph', () => {
   });
 });
 
+describe('node ids', () => {
+  it('tell reactions from species and hub copies, and give back the name or tag', () => {
+    const copies = [...splitHubs(graphOf(fixture, ['J', 'R'], HIDDEN), new Set(['MID'])).copyOf.keys()];
+    expect(copies.length).toBeGreaterThan(0);
+    expect(copies.map(isReactionId)).toEqual(copies.map(() => false));
+    expect([speciesId('SRC'), reactionId('R1')].map(isReactionId)).toEqual([false, true]);
+    expect([nameOf(speciesId('SRC')), nameOf(reactionId('R1'))]).toEqual(['SRC', 'R1']);
+  });
+});
+
 describe('example mechanism graph', () => {
   const mechanism = buildMechanism(spcText, eqnText);
   const fixed = [...mechanism.species.values()].filter((s) => s.fixed).map((s) => s.name);
-  const ALL_KINDS = ['J', 'R', 'H', 'E', 'D', 'TI', 'TO'];
+  const CHEMISTRY = ['J', 'R', 'H'];
+  const ALL_KINDS = [...CHEMISTRY, 'E', 'D', 'TI', 'TO'];
 
   function counts(graph: MechanismGraph) {
     return [graph.species.length, graph.reactions.length, graph.edges.length, graph.omitted.length];
   }
 
-  it('default view: J+R+H with #DEFFIX and the hubs hidden', () => {
-    const graph = graphOf(mechanism, DEFAULT_ACTIVE_KINDS, defaultHidden(mechanism));
+  it('J+R+H with #DEFFIX and the hubs hidden', () => {
+    const graph = graphOf(mechanism, CHEMISTRY, defaultHidden(mechanism));
     expect(counts(graph)).toEqual([19, 30, 51, 3]);
     expect(graph.omitted).toEqual(['R004', 'R005', 'R006']);
     expect(graph.species.filter((node) => node.role === 'start')).toHaveLength(4);
@@ -102,7 +114,7 @@ describe('example mechanism graph', () => {
   });
 
   it('other views', () => {
-    expect(counts(graphOf(mechanism, DEFAULT_ACTIVE_KINDS, fixed))).toEqual([25, 33, 102, 0]);
+    expect(counts(graphOf(mechanism, CHEMISTRY, fixed))).toEqual([25, 33, 102, 0]);
     expect(counts(graphOf(mechanism, ALL_KINDS, fixed))).toEqual([25, 49, 118, 0]);
     expect(counts(graphOf(mechanism, ALL_KINDS, []))).toEqual([33, 49, 143, 0]);
   });

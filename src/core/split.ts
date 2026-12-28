@@ -37,6 +37,19 @@ export function splitHubs(graph: MechanismGraph, hubs: Set<string>): SplitGraph 
 }
 
 /**
+ * The ids of a split graph that stand for the given ids of its unsplit graph. A node that was
+ * not split keeps its id; a copy is in if both its hub and its reaction are.
+ */
+export function onSplitGraph(ids: Set<string>, split: SplitGraph): Set<string> {
+  const result = new Set<string>();
+  for (const { id } of [...split.species, ...split.reactions]) {
+    const hub = split.copyOf.get(id);
+    if (hub ? ids.has(hub) && ids.has(id.slice(hub.length + 1)) : ids.has(id)) result.add(id);
+  }
+  return result;
+}
+
+/**
  * Hubs worth splitting: the names of the `count` species that take part in the most drawn
  * reactions (a species on both sides of a reaction counts once). Equal counts go by name.
  */

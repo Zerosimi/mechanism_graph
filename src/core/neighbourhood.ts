@@ -30,7 +30,8 @@ export function flowDepth(graph: MechanismGraph): Map<string, number> {
   return new Map([...counts].map(([id, edges]) => [id, edges / 2]));
 }
 
-function adjacency(graph: MechanismGraph, direction: 'down' | 'up'): Map<string, string[]> {
+/** Node id -> ids one edge further, along the edges ('down') or against them ('up'), in edge order. */
+export function adjacency(graph: MechanismGraph, direction: 'down' | 'up'): Map<string, string[]> {
   const next = new Map<string, string[]>();
   for (const edge of graph.edges) {
     const [from, to] = direction === 'down' ? [edge.source, edge.target] : [edge.target, edge.source];
@@ -42,7 +43,7 @@ function adjacency(graph: MechanismGraph, direction: 'down' | 'up'): Map<string,
 }
 
 /** Breadth-first search: node id -> number of edges from the nearest start node, up to maxEdges. */
-function edgeCounts(next: Map<string, string[]>, startIds: string[], maxEdges: number): Map<string, number> {
+export function edgeCounts(next: Map<string, string[]>, startIds: string[], maxEdges: number): Map<string, number> {
   const counts = new Map(startIds.map((id) => [id, 0]));
   let frontier = [...startIds];
   for (let edges = 1; frontier.length > 0 && edges <= maxEdges; edges++) {

@@ -1,5 +1,5 @@
 // Colours, sizes and text labels of the graph view.
-import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
+import { CanvasTexture, Mesh, MeshLambertMaterial, OctahedronGeometry, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
 import type { ViewNode } from './viewData';
 
 /**
@@ -30,18 +30,47 @@ export function setKeyColours(root: HTMLElement): void {
 /** Opacity of nodes, links and labels outside the highlighted neighbourhood. */
 export const FADED = 0.08;
 
-/** Sphere volume (3d-force-graph `nodeVal`); the radius grows with its cube root. */
+/**
+ * Sphere volume (3d-force-graph `nodeVal`); the radius grows with its cube root. Photolysis
+ * diamonds are larger than other reactions, so that their shape shows.
+ */
 export function nodeSize(node: ViewNode): number {
   if (node.role === 'start' || node.role === 'end') return node.kind === 'copy' ? 1.5 : 8;
+  if (node.photolysis) return 1.2;
   return { species: 3, copy: 1, reaction: 0.4 }[node.kind];
 }
 
 export function nodeColour(node: ViewNode, highlighted: boolean): string {
-  const base = node.kind === 'reaction' ? COLOURS.reaction
+  const base = baseColour(node);
+  return highlighted ? base : withAlpha(base, FADED);
+}
+
+function baseColour(node: ViewNode): string {
+  return node.kind === 'reaction' ? COLOURS.reaction
     : node.role === 'start' ? COLOURS.start
       : node.role === 'end' ? COLOURS.end
         : node.kind === 'copy' ? COLOURS.copy : COLOURS.other;
-  return highlighted ? base : withAlpha(base, FADED);
+}
+
+export type Diamond = Mesh<OctahedronGeometry, MeshLambertMaterial>;
+
+/** The node of a photolysis reaction: an octahedron, which looks like a diamond from every side. */
+export function diamondMesh(radius: number): Diamond {
+  return new Mesh(new OctahedronGeometry(radius), new MeshLambertMaterial());
+}
+
+/**
+ * Colours a diamond as nodeColour colours a sphere. three-forcegraph leaves custom objects alone,
+ * so this runs on every restyle. Like the library's spheres, it is transparent only when faded.
+ */
+export function styleDiamond(diamond: Diamond, node: ViewNode, highlighted: boolean): void {
+  const material = diamond.material;
+  material.color.set(baseColour(node));
+  material.opacity = highlighted ? 1 : FADED;
+  if (material.transparent === highlighted) {
+    material.transparent = !highlighted;
+    material.needsUpdate = true;
+  }
 }
 
 export function withAlpha(hex: string, alpha: number): string {

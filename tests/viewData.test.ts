@@ -39,6 +39,12 @@ describe('toViewData on the example mechanism', () => {
     expect(kinds('s:H2SO4')).toEqual(new Set(['production']));
   });
 
+  it('marks exactly the photolysis reactions, which are the J reactions of the example', () => {
+    const photolysis = nodes.filter((node) => node.photolysis).map((node) => node.id);
+    expect(photolysis.length).toBeGreaterThan(0);
+    expect(photolysis).toEqual(nodes.filter((node) => node.id.startsWith('r:J')).map((node) => node.id));
+  });
+
   it('gives copies of split hubs no flow depth, and keeps it on the other nodes', () => {
     const drawn = splitHubs(base, HUBS);
     const split = toViewData(drawn, drawn.copyOf, depth, dictionary, []).nodes;

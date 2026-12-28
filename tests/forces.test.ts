@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { flowForce, gravityForce } from '../src/view/forces';
 import type { ViewNode } from '../src/view/viewData';
 
-const node = (fields: Partial<ViewNode>): ViewNode => ({ id: 'n', kind: 'species', name: 'N', role: 'other', label: 'N', tooltip: '', ...fields });
+const node = (fields: Partial<ViewNode>): ViewNode => ({ id: 'n', kind: 'species', name: 'N', role: 'other', photolysis: false, label: 'N', tooltip: '', ...fields });
 
 describe('flowForce', () => {
   it('pulls each node towards the row of its depth, scaled by alpha', () => {

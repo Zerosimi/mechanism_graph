@@ -9,6 +9,8 @@ export interface ViewNode {
   /** Species name, or reaction tag. */
   name: string;
   role: SpeciesRole | 'reaction';
+  /** True for a photolysis reaction ("hv" among its reactants), drawn as a diamond. */
+  photolysis: boolean;
   /** Text on the node: the species name, or the hidden species of a reaction ("OH →"). */
   label: string;
   /** Hover text (HTML). */
@@ -51,13 +53,14 @@ export function toViewData(
     const copy = copyOf.has(node.id);
     const info = dictionary.get(node.name);
     return {
-      id: node.id, kind: copy ? 'copy' : 'species', name: node.name, role: node.role, label: node.name,
+      id: node.id, kind: copy ? 'copy' : 'species', name: node.name, role: node.role, photolysis: false, label: node.name,
       tooltip: speciesTooltip(node.name, info, `${node.role} species${copy ? ', one copy of a split hub' : ''}`),
       flowDepth: copy ? undefined : depth.get(node.id),
     };
   });
   const reactions: ViewNode[] = graph.reactions.map((node) => ({
-    id: node.id, kind: 'reaction', name: node.reaction.tag, role: 'reaction', label: reactionLabel(node),
+    id: node.id, kind: 'reaction', name: node.reaction.tag, role: 'reaction', photolysis: node.reaction.photolysis,
+    label: reactionLabel(node),
     tooltip: `<b>${escape(node.reaction.tag)}</b><br>${escape(node.reaction.equation)}`,
     flowDepth: depth.get(node.id),
   }));

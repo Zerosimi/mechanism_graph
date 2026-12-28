@@ -14,7 +14,7 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
   - `graphView.ts` owns the 3d-force-graph instance, the colour, visibility and label rules, and the library workarounds.
   - `viewData.ts` turns the graph into the library's node and link objects.
   - `forces.ts` holds the flow and gravity forces.
-  - `appearance.ts` holds the colours, node sizes and label sprites.
+  - `appearance.ts` holds the colours, node sizes, label sprites and the photolysis diamond.
   - `legend.ts` writes the panel header and the kind checkboxes, `details.ts` the details panel.
 - `src/main.ts` reads the files, owns the state and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden species, `rebuild` after a change of split settings, and `updateHighlight` lights the selection and renders its details.
 
@@ -82,10 +82,13 @@ The simulation stops 15 s after its last start (`cooldownTime`). The status line
 | Other species | dark-grey sphere |
 | Copy of a split hub | small amber sphere; blue or crimson if the hub is a start or end species |
 | Reaction | small light-grey sphere, labelled with its hidden species |
+| Photolysis reaction (`hv` among its reactants) | light-grey diamond, a little larger than other reactions so that its shape shows |
 | Loss edge (species → reaction; also a product with a negative coefficient) | vermillion |
 | Production edge (reaction → species) | teal |
 
 The colours are defined once, in `COLOURS` (`src/view/appearance.ts`), and the colour key reads them from there. They were chosen to stay distinguishable under simulated colour blindness.
+
+The diamond is an octahedron, which looks like a diamond from every side, in 3D and in 2D. It replaces the library's sphere, so the library's node colour does not reach it: `graphView.ts` colours and fades it itself on every restyle. Photolysis is read from the equation, not from the tag, so it is marked in any mechanism.
 
 - **Labels:** without a selection, "Label every species" switches the species labels. Reactions and hub copies are labelled only when a selection lights them. Start species, end species and species of interest always keep a large bold label, faded outside a selection.
 - **Hover:** a species shows its name, formula, common name, class and role; a reaction shows its tag and equation.
@@ -116,6 +119,7 @@ All three are in `src/view/graphView.ts`, for three-forcegraph 1.44 inside 3d-fo
 - With hubs split, following a path through a hub needs the highlight, because each copy shows only its own reaction.
 - Flow depth counts from the nearest start species, so an end species can sit near the top under the flow pull.
 - Labels can overlap.
+- In a zoomed-out view of many nodes, a photolysis diamond is hard to tell from a reaction sphere; zoom in or select to see it.
 - Settings are not kept across a page reload.
 - Every change of kinds, hidden species or split settings restarts the layout, and the camera fits again when it settles, also if you rotated or zoomed by hand.
 - The layout runs for 15 s of real time, so it can differ between a fast and a slow machine.

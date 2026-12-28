@@ -10,9 +10,10 @@ import { parseSpeciesDictionary, type SpeciesInfo } from './core/speciesDictiona
 import { onSplitGraph, splitHubs, suggestHubs, type SplitGraph } from './core/split';
 import type { Mechanism } from './core/types';
 import { setKeyColours } from './view/appearance';
-import { counted, renderDetails, type PathDetails, type Selection } from './view/details';
+import { renderDetails, type PathDetails, type Selection } from './view/details';
 import { GraphView, type ViewState } from './view/graphView';
 import { renderKinds, renderSummary } from './view/legend';
+import { counted } from './view/text';
 import { toViewData, type ViewNode } from './view/viewData';
 import './view/style.css';
 
@@ -178,22 +179,32 @@ function select(app: App, selected: Selection, node?: ViewNode): void {
   if (node) app.view.flyTo(node);
 }
 
+/** The name of the drawn species written as `text`, in any case; undefined if there is none. */
+function speciesNamed(app: App, text: string): string | undefined {
+  return app.base.species.find((species) => species.name.toLowerCase() === text.trim().toLowerCase())?.name;
+}
+
+/** Selects the species named in the search field and flies to it (its first copy if split). */
 function search(app: App, text: string): void {
-  const node = app.view.nodes().find((n) => n.kind !== 'reaction' && n.name.toLowerCase() === text.trim().toLowerCase());
-  if (node) select(app, { kind: 'species', key: node.name }, node);
-  else element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
+  const name = speciesNamed(app, text);
+  if (!name) {
+    element('selection', HTMLElement).textContent = `No species '${text}' in this view.`;
+    return;
+  }
+  const selection = { kind: 'species', key: name } as const;
+  select(app, selection, nodeOf(app, selection));
 }
 
 /** Sets the species the path leads to, by name in any case; an empty field ends the path. */
 function setTarget(app: App, text: string): void {
   const name = text.trim();
-  const node = app.base.species.find((species) => species.name.toLowerCase() === name.toLowerCase());
+  const target = speciesNamed(app, name);
   const { selected } = app.state;
   const problem = name === '' ? ''
-    : !node ? `No species '${name}' in this view.`
+    : !target ? `No species '${name}' in this view.`
       : selected?.kind !== 'species' ? 'Select a species first: the path starts there.'
-        : node.name === selected.key ? 'The path needs two different species.' : '';
-  app.state.target = node && problem === '' ? node.name : null;
+        : target === selected.key ? 'The path needs two different species.' : '';
+  app.state.target = target && problem === '' ? target : null;
   updateHighlight(app);
   if (problem) element('selection', HTMLElement).textContent = problem;
 }

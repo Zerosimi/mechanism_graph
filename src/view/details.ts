@@ -7,8 +7,7 @@ import type { Routes } from '../core/path';
 import type { SpeciesInfo } from '../core/speciesDictionary';
 import { carbonOxidationState, parseSmiles } from '../core/structure';
 import type { Mechanism, Reaction, Term } from '../core/types';
-import { html } from './legend';
-import { subscriptDigits } from './viewData';
+import { counted, html, subscriptDigits } from './text';
 
 /** Most partner groups in the loss summary of a species. */
 const MAX_PARTNER_GROUPS = 5;
@@ -43,9 +42,6 @@ export function renderDetails(element: HTMLElement, selected: Selection, context
   else if (path) element.replaceChildren(...pathDetails(path, context));
   else element.replaceChildren(...(selected.kind === 'species' ? speciesDetails(selected.key, context) : reactionDetails(selected.key, context)));
 }
-
-/** "3 steps", "1 route". */
-export const counted = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}`;
 
 /** The route length and number, then one line per route with its species and reaction tags as links. */
 function pathDetails({ from, to, routes, reverseSteps }: PathDetails, context: DetailsContext): HTMLElement[] {
@@ -125,7 +121,7 @@ function signed(value: number): string {
 
 /** "Lost in 3 reactions", the summary if any, then one line per reaction: its tag as a link and its equation. */
 function reactionList(title: string, reactions: Reaction[], context: DetailsContext, summary: HTMLElement[] = []): HTMLElement[] {
-  const heading = html('h3', '', `${title} ${reactions.length} ${reactions.length === 1 ? 'reaction' : 'reactions'}`);
+  const heading = html('h3', '', `${title} ${counted(reactions.length, 'reaction')}`);
   if (reactions.length === 0) return [heading];
   const list = html('ul', '');
   for (const reaction of reactions) {

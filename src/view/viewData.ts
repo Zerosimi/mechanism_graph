@@ -1,6 +1,7 @@
 // Converts the drawn graph into the node and link objects of 3d-force-graph.
 import { isReactionId, reactionLabel, type MechanismGraph, type SpeciesRole } from '../core/graph';
 import type { SpeciesInfo } from '../core/speciesDictionary';
+import { subscriptDigits } from './text';
 
 export interface ViewNode {
   id: string;
@@ -80,11 +81,6 @@ function speciesTooltip(name: string, info: SpeciesInfo | undefined, role: strin
   if (!info) return `<b>${escape(name)}</b><br>no entry in the species dictionary<br>${role}`;
   const formula = info.formula ? ` · ${escape(subscriptDigits(info.formula))}` : '';
   return `<b>${escape(name)}</b>${formula}<br>${escape(info.commonName)}<br><i>${escape(info.chemicalClass)}</i><br>${role}`;
-}
-
-/** "C5H8" → "C₅H₈". */
-export function subscriptDigits(formula: string): string {
-  return formula.replace(/[0-9]/g, (digit) => String.fromCharCode(0x2080 + Number(digit)));
 }
 
 function escape(text: string): string {

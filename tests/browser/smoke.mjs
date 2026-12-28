@@ -1,7 +1,7 @@
 // Smoke test of the whole app in headless Chrome, on a copy of the example mechanism. Starts
 // `npm run dev` on the copy, drives Chrome over the DevTools protocol (Node's built-in WebSocket,
 // no extra dependencies) and compares the panel texts with the expected values: the first view,
-// a selected species and reaction, more kinds, split hubs, 2D, and a reload after the .eqn is
+// a selected species, a path and a reaction, more kinds, split hubs, 2D, and a reload after the .eqn is
 // edited, first with a new reaction and then with an error. Chrome draws WebGL in software
 // (SwiftShader), so no graphics card is needed. Expected numbers are those of tests/*.test.ts.
 //
@@ -75,6 +75,12 @@ async function main() {
       [LINKS]: 'R101',
     });
 
+    await act(page, setValue('path-to', 'hcho'), DETAILS_WAIT_MS);
+    await check('2b-path', {
+      [text('selection')]: 'CH4 → HCHO: 2 steps, 1 route.',
+      [LINKS]: 'CH4 R101 CH3O2 R102 HCHO',
+    });
+
     await act(page, followLink('R101'), DETAILS_WAIT_MS);
     await check('3-r101', {
       [text('selection')]: 'R101: 2 species nodes and 3 reactions lit (both, 1 step).',
@@ -84,8 +90,9 @@ async function main() {
 
     await act(page, `${ESCAPE}; ${kind('E')}; ${kind('D')}`);
     await waitForSettled(page);
-    await act(page, setValue('search', 'CH4'), DETAILS_WAIT_MS);
+    await act(page, setValue('search', 'ch4'), DETAILS_WAIT_MS);
     await check('4-emission-deposition', {
+      [value('search')]: 'CH4',
       [hidden('details')]: false,
       [SUMMARY]: 'example | 19 species · 37 reactions · 57 edges | Not drawn: 5 reactions with only hidden species',
       [LINKS]: 'R101 E001',

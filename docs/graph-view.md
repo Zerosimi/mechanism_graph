@@ -17,6 +17,7 @@ The app turns the mechanism model ([mechanism.md](mechanism.md)) into a bipartit
   - `forces.ts` holds the flow and gravity forces.
   - `appearance.ts` holds the colours, node sizes, label sprites and the photolysis diamond.
   - `legend.ts` writes the panel header and the kind checkboxes, `details.ts` the details panel.
+  - `text.ts` holds small text helpers shared by these files and `main.ts`.
 - `src/main.ts` reads the files, owns the state and wires the panel in `index.html`. `applySettings` rebuilds after a change of kinds or hidden species, `rebuild` after a change of split settings, and `updateHighlight` lights the selection and renders its details.
 
 ## What is drawn
